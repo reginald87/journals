@@ -1,0 +1,127 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Publisher {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String    @default("")
+  logoUrl     String?
+  websiteUrl  String?
+  contactEmail String?
+  primaryColor String @default("#151712")
+  accentColor String @default("#d3f36a")
+  footerText  String @default("")
+  journals    Journal[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Journal {
+  id             String    @id @default(cuid())
+  publisherId    String
+  publisher      Publisher @relation(fields: [publisherId], references: [id], onDelete: Cascade)
+  name           String
+  slug           String    @unique
+  subdomain      String    @unique
+  tagline        String    @default("")
+  description    String    @default("")
+  issn           String?
+  discipline     String    @default("")
+  accentColor    String    @default("#b7fa68")
+  backgroundColor String  @default("#111410")
+  logoUrl        String?
+  coverUrl       String?
+  isPublished    Boolean   @default(false)
+  sortOrder      Int       @default(0)
+  pages          JournalPage[]
+  issues         Issue[]
+  sections       Section[]
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([publisherId, isPublished, sortOrder])
+}
+
+model JournalPage {
+  id        String   @id @default(cuid())
+  journalId String
+  journal   Journal  @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  title     String
+  slug      String
+  body      String   @default("")
+  sortOrder Int      @default(0)
+  isVisible Boolean @default(true)
+  updatedAt DateTime @updatedAt
+
+  @@unique([journalId, slug])
+  @@index([journalId, sortOrder])
+}
+
+model Section {
+  id        String   @id @default(cuid())
+  journalId String
+  journal   Journal  @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  name      String
+  slug      String
+  summary   String   @default("")
+  articles  Article[]
+  createdAt DateTime @default(now())
+
+  @@unique([journalId, slug])
+}
+
+model Issue {
+  id          String    @id @default(cuid())
+  journalId   String
+  journal     Journal   @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  volume      Int?
+  number      Int?
+  year        Int
+  title       String    @default("")
+  description String    @default("")
+  coverUrl    String?
+  publishedAt DateTime?
+  isCurrent   Boolean   @default(false)
+  articles    Article[]
+  createdAt   DateTime  @default(now())
+
+  @@index([journalId, year])
+}
+
+model Article {
+  id            String   @id @default(cuid())
+  issueId       String?
+  issue         Issue?   @relation(fields: [issueId], references: [id], onDelete: SetNull)
+  sectionId     String?
+  section       Section? @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  title         String
+  abstract      String   @default("")
+  authors       String   @default("[]")
+  doi           String?
+  keywords      String   @default("[]")
+  pdfUrl        String?
+  status        ArticleStatus @default(DRAFT)
+  submittedAt   DateTime @default(now())
+  publishedAt   DateTime?
+  updatedAt     DateTime @updatedAt
+
+  @@index([issueId, status])
+}
+
+enum ArticleStatus {
+  DRAFT
+  SUBMITTED
+  REVIEW
+  REVISION
+  COPYEDITING
+  PRODUCTION
+  PUBLISHED
+  DECLINED
+}
