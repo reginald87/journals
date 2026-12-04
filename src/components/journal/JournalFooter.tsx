@@ -32,7 +32,7 @@ export async function JournalFooter({
             <span className="footer-head">FOR AUTHORS</span>
             <a href={withBase(basePath, "call-for-papers")}>Call for papers</a>
             <a href={withBase(basePath, "authors")}>Author guidelines</a>
-            <a href={withBase(basePath, "submit")}>Submit manuscript</a>
+            <a href={withBase(basePath, "submit")}>Submit your manuscript</a>
             <a href={withBase(basePath, "archives")}>Archives</a>
           </div>
           <div>
@@ -52,7 +52,7 @@ export async function JournalFooter({
       <div className="editor-note">
         {journal.isPublished
           ? "JOURNAL CONTENT IS MANAGED THROUGH THE CMS"
-          : "SAMPLE JOURNAL · EDITOR CONTENT PLACEHOLDERS"}
+          : "SAMPLE JOURNAL · EDITORIAL CONTENT PENDING"}
       </div>
     </>
   );

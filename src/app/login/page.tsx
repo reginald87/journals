@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/admin/LoginForm";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, homePathForRole } from "@/lib/auth";
 import "./login.css";
 
 export const metadata: Metadata = {
@@ -12,10 +12,10 @@ export const metadata: Metadata = {
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const user = await getCurrentUser();
-  if (user) redirect("/admin");
+  if (user) redirect(homePathForRole(user.role));
 
   const { next } = await searchParams;
-  const target = typeof next === "string" && next.startsWith("/") ? next : "/admin";
+  const target = typeof next === "string" && next.startsWith("/") ? next : "";
 
   return (
     <main className="login-shell">
@@ -28,20 +28,20 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           </span>
         </Link>
         <div className="login-brand-copy">
-          <p className="login-overline">PUBLISHER CMS</p>
+          <p className="login-overline">AUTHOR &amp; PUBLISHER SIGN IN</p>
           <h1>
-            Manage the network,
+            Follow your research,
             <br />
-            <em>one journal at a time.</em>
+            <em>from submission to publication.</em>
           </h1>
           <p>
-            Sign in to edit journal identities, public pages, navigation, and
-            editorial information. Editorial workflow tools are being added in
-            the next phase.
+            Authors can track manuscripts, read editorial updates, and find
+            published articles. Publisher and journal staff can sign in to
+            manage the network and its journals.
           </p>
         </div>
         <p className="login-footnote">
-          Authorised staff only. Access is recorded in the CMS audit log.
+          Author and staff access. CMS activity is recorded in the audit log.
         </p>
       </section>
       <section className="login-panel">
@@ -49,10 +49,13 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <p className="login-overline">SECURE SIGN IN</p>
           <h2>Welcome back.</h2>
           <p className="login-lead">
-            Enter your publisher or journal staff credentials.
+            Enter your author account or publisher staff credentials.
           </p>
           <LoginForm next={target} />
-          <Link className="login-back" href="/">
+          <Link className="login-back" href="/register">
+            New author? Create an account
+          </Link>
+          <Link className="login-back login-alt" href="/">
             ← Return to the journal directory
           </Link>
         </div>

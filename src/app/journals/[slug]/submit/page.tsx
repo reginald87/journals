@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation";
 import { PageHero, SectionOverline } from "@/components/journal/PageHero";
 import { SubmissionForm } from "@/components/journal/SubmissionForm";
+import { getCurrentUser } from "@/lib/auth";
 import { getJournalContext } from "@/lib/journal-context";
+import { formatMoney } from "@/lib/money";
 import { getSections } from "@/lib/queries";
 import { withBase } from "@/lib/site";
 
@@ -13,14 +15,17 @@ export default async function SubmitPage({
   if (!context) notFound();
 
   const { journal, basePath } = context;
-  const sections = await getSections(journal.id);
+  const [sections, user] = await Promise.all([
+    getSections(journal.id),
+    getCurrentUser(),
+  ]);
 
   return (
     <main className="container">
       <PageHero
-        eyebrow="OJS-STYLE AUTHOR WORKFLOW"
+        eyebrow="AUTHOR SUBMISSION WORKFLOW"
         title="Submit your<br><em>manuscript.</em>"
-        lead="Begin a submission by providing the manuscript metadata, author details, and any suggested reviewers. The editorial team will handle the next stage."
+        lead="Begin a submission by uploading your manuscript and providing the manuscript metadata, author details, and any suggested reviewers. The editorial team will handle the next stage."
       />
       <SectionOverline left="06 — SUBMISSION" right="AUTHOR-INITIATED" />
       <section className="submission-shell">
@@ -30,6 +35,11 @@ export default async function SubmitPage({
             id: section.id,
             name: section.name,
           }))}
+          isSignedIn={Boolean(user)}
+          defaultAuthorName={user?.name}
+          defaultAuthorEmail={user?.email}
+          defaultAuthorAffiliation={user?.affiliation}
+          defaultAuthorOrcid={user?.orcid ?? undefined}
         />
         <aside className="submission-aside">
           <h2>What happens next</h2>
@@ -44,6 +54,16 @@ export default async function SubmitPage({
             <li>Peer review and a first editorial decision.</li>
             <li>Revision, copyediting, production, and publication.</li>
           </ol>
+          {journal.apcAmount ? (
+            <div className="submission-fee">
+              <span>Article processing charge</span>
+              <b>{formatMoney(journal.apcAmount, journal.apcCurrency)}</b>
+              <p>
+                {journal.apcDescription ||
+                  "Payable only if the manuscript is accepted. Payment can be made by Flutterwave, PayPal, or Paystack."}
+              </p>
+            </div>
+          ) : null}
           <p style={{ marginTop: 20 }}>
             Before submitting, read the{" "}
             <a
@@ -71,7 +91,7 @@ export default async function SubmitPage({
             </p>
           ) : (
             <div className="editor-placeholder">
-              EDITOR: ADD A SUBMISSION EMAIL FOR AUTHOR ENQUIRIES
+              The editorial office will share submission contact details after the journal is set up.
             </div>
           )}
         </aside>

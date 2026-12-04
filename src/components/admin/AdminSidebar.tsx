@@ -48,6 +48,12 @@ export function AdminSidebar({
           >
             Publisher settings
           </Link>
+          <Link
+            href="/admin/payments"
+            className={linkClass(pathname, "/admin/payments")}
+          >
+            Payments
+          </Link>
         </div>
 
         <div className="admin-nav-section">

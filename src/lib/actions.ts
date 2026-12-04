@@ -1,6 +1,17 @@
 "use server";
 
+import {
+  createSession,
+  getCurrentUser,
+  hashPassword,
+  verifyPassword,
+} from "./auth";
 import { db } from "./db";
+import {
+  notifyAccountCreated,
+  notifySubmissionStatus,
+} from "./notifications";
+import { SubmissionFileKind } from "@prisma/client";
 
 export type SubmissionFormState = {
   status: "idle" | "error" | "success";
@@ -38,10 +49,18 @@ export async function submitManuscript(
   const funding = optionalString(formData.get("funding"));
   const dataAvailability = optionalString(formData.get("dataAvailability"));
 
-  const authorName = optionalString(formData.get("authorName"));
-  const authorEmail = optionalString(formData.get("authorEmail")).toLowerCase();
+  const currentUser = await getCurrentUser();
+  const enteredAuthorName = optionalString(formData.get("authorName"));
+  const authorName = currentUser
+    ? enteredAuthorName || currentUser.name
+    : enteredAuthorName;
+  const authorEmail = currentUser
+    ? currentUser.email.toLowerCase()
+    : optionalString(formData.get("authorEmail")).toLowerCase();
   const authorAffiliation = optionalString(formData.get("authorAffiliation"));
   const authorOrcid = optionalString(formData.get("authorOrcid"));
+  const password = String(formData.get("password") ?? "");
+  const confirmPassword = String(formData.get("confirmPassword") ?? "");
 
   const coAuthorName = optionalString(formData.get("coAuthorName"));
   const coAuthorEmail = optionalString(formData.get("coAuthorEmail")).toLowerCase();
@@ -49,6 +68,8 @@ export async function submitManuscript(
   const coAuthorOrcid = optionalString(formData.get("coAuthorOrcid"));
 
   const consent = formData.get("consent");
+  const manuscript = formData.get("manuscript");
+  const manuscriptFile = manuscript instanceof File ? manuscript : null;
 
   if (!journalSlug) {
     return { status: "error", message: "The journal could not be identified." };
@@ -77,6 +98,73 @@ export async function submitManuscript(
       message: "Please confirm that the submission is authorised and accurate.",
     };
   }
+
+  if (!manuscriptFile) {
+    return {
+      status: "error",
+      message: "Please upload your manuscript file.",
+    };
+  }
+  if (manuscriptFile.size > 25 * 1024 * 1024) {
+    return {
+      status: "error",
+      message: "The manuscript file must be 25 MB or smaller.",
+    };
+  }
+  const manuscriptType = manuscriptFile.type;
+  const acceptedManuscriptTypes = [
+    "application/pdf",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ];
+  if (!acceptedManuscriptTypes.includes(manuscriptType)) {
+    return {
+      status: "error",
+      message: "Please upload a PDF or Word manuscript file.",
+    };
+  }
+
+  if (!currentUser) {
+    if (!password) {
+      return {
+        status: "error",
+        message:
+          "Create an author password so you can track this submission in your dashboard.",
+      };
+    }
+    if (password.length < 8) {
+      return {
+        status: "error",
+        message: "Choose a password of at least 8 characters.",
+      };
+    }
+    if (password !== confirmPassword) {
+      return { status: "error", message: "The passwords do not match." };
+    }
+  }
+
+  const existingAccount = currentUser
+    ? null
+    : await db.user.findUnique({ where: { email: authorEmail } });
+
+  if (!currentUser && existingAccount?.passwordHash) {
+    const passwordValid = await verifyPassword(
+      password,
+      existingAccount.passwordHash,
+    );
+    if (!passwordValid) {
+      return {
+        status: "error",
+        message:
+          "An account already exists for this email address. Enter its password, or sign in before submitting.",
+      };
+    }
+  }
+
+  const passwordHash =
+    !currentUser && (!existingAccount || !existingAccount.passwordHash)
+      ? await hashPassword(password)
+      : null;
 
   const journal = await db.journal.findFirst({
     where: { slug: journalSlug, isPublished: true },
@@ -130,21 +218,37 @@ export async function submitManuscript(
   const now = new Date();
 
   try {
-    const submission = await db.$transaction(async (transaction) => {
-      const user = await transaction.user.upsert({
-        where: { email: authorEmail },
-        update: {
-          name: authorName,
-          affiliation: authorAffiliation,
-        },
-        create: {
-          email: authorEmail,
-          name: authorName,
-          affiliation: authorAffiliation,
-          orcid: authorOrcid || null,
-          role: "AUTHOR",
-        },
-      });
+    const transactionResult = await db.$transaction(async (transaction) => {
+      const user = currentUser
+        ? await transaction.user.update({
+            where: { id: currentUser.id },
+            data: {
+              name: authorName,
+              affiliation: authorAffiliation || currentUser.affiliation,
+              orcid: authorOrcid || currentUser.orcid,
+            },
+          })
+        : existingAccount
+          ? await transaction.user.update({
+              where: { id: existingAccount.id },
+              data: {
+                name: authorName,
+                affiliation: authorAffiliation,
+                orcid: authorOrcid || null,
+                passwordHash: existingAccount.passwordHash ?? passwordHash,
+                isActive: true,
+              },
+            })
+          : await transaction.user.create({
+              data: {
+                email: authorEmail,
+                name: authorName,
+                affiliation: authorAffiliation,
+                orcid: authorOrcid || null,
+                passwordHash: passwordHash ?? "",
+                role: "AUTHOR",
+              },
+            });
 
       await transaction.journalMember.upsert({
         where: {
@@ -159,7 +263,7 @@ export async function submitManuscript(
       });
 
       const authors: {
-        userId: string;
+        userId: string | null;
         name: string;
         email: string;
         affiliation: string;
@@ -184,8 +288,18 @@ export async function submitManuscript(
             "Each co-author needs a name and a valid email address.",
           );
         }
+        const coAuthorUser =
+          coAuthorEmail === authorEmail
+            ? null
+            : await transaction.user.findUnique({
+                where: { email: coAuthorEmail },
+                select: { id: true },
+              });
         authors.push({
-          userId: coAuthorEmail === authorEmail ? user.id : "",
+          userId:
+            coAuthorEmail === authorEmail
+              ? user.id
+              : (coAuthorUser?.id ?? null),
           name: coAuthorName,
           email: coAuthorEmail,
           affiliation: coAuthorAffiliation,
@@ -233,6 +347,18 @@ export async function submitManuscript(
         },
       });
 
+      await transaction.submissionFile.create({
+        data: {
+          submissionId: created.id,
+          kind: SubmissionFileKind.MANUSCRIPT,
+          fileName: manuscriptFile.name,
+          storageKey: `submissions/${created.id}/manuscripts/${encodeURIComponent(manuscriptFile.name)}`,
+          mimeType: manuscriptFile.type || null,
+          size: manuscriptFile.size,
+          uploadedById: user.id,
+        },
+      });
+
       await transaction.cmsAuditLog.create({
         data: {
           journalId: journal.id,
@@ -244,14 +370,50 @@ export async function submitManuscript(
         },
       });
 
-      return created;
+      return { submission: created, userId: user.id };
     });
+
+    const { submission, userId } = transactionResult;
+
+    if (!currentUser) {
+      try {
+        await createSession(userId);
+      } catch (sessionError) {
+        console.error("Could not start the author session.", sessionError);
+      }
+    }
+
+    try {
+      if (passwordHash) {
+        await notifyAccountCreated({
+          id: userId,
+          name: authorName,
+          email: authorEmail,
+        });
+      }
+
+      const fullSubmission = await db.submission.findUnique({
+        where: { id: submission.id },
+        include: {
+          journal: { include: { publisher: true } },
+          submittedBy: true,
+          authors: true,
+        },
+      });
+
+      if (fullSubmission) {
+        await notifySubmissionStatus(fullSubmission, "SUBMITTED");
+      }
+    } catch (notificationError) {
+      console.error("Could not send submission notifications.", notificationError);
+    }
 
     return {
       status: "success",
       referenceCode: submission.referenceCode,
-      message:
-        "Your manuscript has been received. The editorial team will review it and contact the corresponding author by email.",
+      message: currentUser
+        ? "Your manuscript has been received. The editorial team will review it and contact the corresponding author by email."
+        : "Your manuscript has been received and your author account is ready. Use your dashboard to follow the submission as it moves through the publishing workflow.",
     };
   } catch (error) {
     return {

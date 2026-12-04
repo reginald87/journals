@@ -94,6 +94,28 @@ enum ArticleFileKind {
   OTHER
 }
 
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+enum PaymentProvider {
+  FLUTTERWAVE
+  PAYPAL
+  PAYSTACK
+}
+
+enum PaymentStatus {
+  PENDING
+  INITIATED
+  PROCESSING
+  PAID
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
 enum PageBlockKind {
   RICH_TEXT
   CALLOUT
@@ -142,6 +164,9 @@ model Journal {
   heroSubtitle     String    @default("")
   accentColor      String    @default("#b7fa68")
   backgroundColor  String    @default("#111410")
+  apcAmount        Int?
+  apcCurrency      String    @default("USD")
+  apcDescription   String    @default("")
   logoUrl          String?
   coverUrl         String?
   isPublished      Boolean   @default(false)
@@ -157,6 +182,8 @@ model Journal {
   submissions      Submission[]
   members          JournalMember[]
   auditLogs        CmsAuditLog[]
+  notifications    Notification[]
+  payments         Payment[]
 
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
@@ -355,6 +382,8 @@ model Submission {
   decisions         EditorialDecision[]
   files             SubmissionFile[]
   article           Article?
+  notifications     Notification[]
+  payments          Payment[]
 
   @@index([journalId, status])
   @@index([submittedById])
@@ -493,6 +522,8 @@ model User {
   decisions           EditorialDecision[]
   uploadedFiles       SubmissionFile[]     @relation("FileUploader")
   auditLogs           CmsAuditLog[]        @relation("AuditActor")
+  notifications       Notification[]
+  payments            Payment[]            @relation("PaymentPayer")
 }
 
 model Session {
@@ -519,6 +550,58 @@ model JournalMember {
 
   @@unique([journalId, userId])
   @@index([userId, role])
+}
+
+model Payment {
+  id                  String          @id @default(cuid())
+  journalId           String
+  journal             Journal         @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  submissionId        String
+  submission          Submission      @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  userId              String?
+  user                User?           @relation("PaymentPayer", fields: [userId], references: [id], onDelete: SetNull)
+  provider            PaymentProvider
+  providerReference   String?
+  providerTransactionId String?
+  amount              Int
+  currency            String
+  status              PaymentStatus   @default(PENDING)
+  checkoutUrl         String?
+  payerEmail          String
+  payerName           String
+  metadata            String          @default("{}")
+  failureReason       String?
+  paidAt              DateTime?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  @@unique([provider, providerReference])
+  @@index([submissionId, status])
+  @@index([provider, providerTransactionId])
+}
+
+model Notification {
+  id             String             @id @default(cuid())
+  userId         String?
+  user           User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  journalId      String?
+  journal        Journal?           @relation(fields: [journalId], references: [id], onDelete: SetNull)
+  submissionId   String?
+  submission     Submission?        @relation(fields: [submissionId], references: [id], onDelete: SetNull)
+  recipientEmail String
+  kind           String
+  subject        String
+  body           String
+  provider       String             @default("smtp")
+  status         NotificationStatus @default(PENDING)
+  error          String?
+  sentAt         DateTime?
+  readAt         DateTime?
+  createdAt      DateTime           @default(now())
+
+  @@index([userId, createdAt])
+  @@index([submissionId])
+  @@index([status, createdAt])
 }
 
 model CmsAuditLog {

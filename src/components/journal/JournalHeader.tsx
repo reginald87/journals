@@ -55,7 +55,7 @@ export function JournalHeader({
           </b>
         </div>
         <a className="submit-small" href={submitHref}>
-          Submit manuscript <span>↗</span>
+            Submit your manuscript
         </a>
       </header>
       <JournalNav items={journal.navigationItems} basePath={basePath} />

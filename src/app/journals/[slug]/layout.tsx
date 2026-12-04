@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { JournalFooter } from "@/components/journal/JournalFooter";
 import { JournalHeader } from "@/components/journal/JournalHeader";
+import { ScrollReveal } from "@/components/journal/ScrollReveal";
+import { readableAccent, readableInk } from "@/lib/color";
 import { getJournalContext } from "@/lib/journal-context";
 import { getCurrentIssue } from "@/lib/queries";
 import "../journal.css";
@@ -53,6 +55,12 @@ export default async function JournalLayout({
   const style = {
     "--journal-accent": journal.accentColor,
     "--journal-background": journal.backgroundColor,
+    "--on-brand": readableInk(journal.backgroundColor),
+    "--on-accent": readableInk(journal.accentColor),
+    "--brand-arrow": readableAccent(
+      journal.backgroundColor,
+      journal.accentColor,
+    ),
   } as CSSProperties;
 
   return (
@@ -62,6 +70,7 @@ export default async function JournalLayout({
         basePath={basePath}
         issueLabel={issueLabel}
       />
+      <ScrollReveal />
       {children}
       <JournalFooter journal={journal} basePath={basePath} />
     </div>

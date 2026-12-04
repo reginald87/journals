@@ -22,6 +22,8 @@ export function proxy(request: NextRequest) {
     pathname.startsWith("/journals") ||
     pathname.startsWith("/admin") ||
     pathname.startsWith("/login") ||
+    pathname.startsWith("/register") ||
+    pathname.startsWith("/author") ||
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api")
   ) {

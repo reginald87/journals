@@ -8,7 +8,7 @@ export function PageHero({
   lead: string;
 }) {
   return (
-    <section className="page-hero">
+    <section className="page-hero" data-reveal>
       <div className="eyebrow">
         <i /> {eyebrow}
       </div>

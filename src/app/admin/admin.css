@@ -756,3 +756,61 @@ button.admin-link.danger {
     overflow-x: auto;
   }
 }
+
+.admin-two-column {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(320px, 0.75fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.admin-detail-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-detail-list > li,
+.admin-detail-list > div {
+  padding-block: 12px;
+  border-top: 1px solid var(--admin-line);
+}
+
+.admin-detail-list > li:first-child,
+.admin-detail-list > div:first-child {
+  border-top: 0;
+}
+
+.admin-detail-list b,
+.admin-detail-list dt {
+  display: block;
+  color: var(--admin-muted);
+  font: 600 9px/1.4 var(--admin-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.admin-detail-list dd,
+.admin-detail-list span,
+.admin-detail-list p {
+  margin: 3px 0 0;
+  color: var(--admin-ink);
+  font-size: 12px;
+  line-height: 1.65;
+  word-break: break-word;
+}
+
+.admin-detail-list b {
+  color: var(--admin-ink);
+  font-size: 13px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+@media (max-width: 1080px) {
+  .admin-two-column {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

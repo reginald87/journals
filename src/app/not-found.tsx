@@ -55,7 +55,7 @@ export default function NotFound() {
             letterSpacing: "0.05em",
           }}
         >
-          Return to the journal directory ↗
+          Return to the journal directory
         </Link>
       </div>
     </main>

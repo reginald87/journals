@@ -18,7 +18,7 @@ export default async function AuthorsPage({
       title="Prepare your<br><em>manuscript.</em>"
       lead="Find the journal's author instructions, file requirements, and submission steps. Editors will publish the approved requirements here."
       sectionLeft="04 — FOR AUTHORS"
-      sectionRight="EDITOR CONTENT PLACEHOLDERS"
+      sectionRight="EDITORIAL CONTENT PENDING"
       sideLinks={[
         { label: "Before you submit", href: "#preparation" },
         { label: "Required files", href: "#files" },

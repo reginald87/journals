@@ -47,7 +47,7 @@ export async function JournalCmsPage({
             <div dangerouslySetInnerHTML={{ __html: page.body }} />
           ) : (
             <div className="editor-placeholder">
-              EDITOR: ADD APPROVED CONTENT FOR THIS PAGE IN THE CMS
+              The editorial office will add approved content for this page.
             </div>
           )}
 

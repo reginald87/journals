@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "./db";
 import { requireJournalAccess, requireStaff, writeAudit } from "./admin";
+import { PAYMENT_CURRENCIES } from "./payments";
 
 function text(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
@@ -93,10 +94,25 @@ export async function updateJournalSettings(formData: FormData) {
   const name = text(formData, "name");
   const newSlug = slugify(text(formData, "slug"));
   const subdomain = slugify(text(formData, "subdomain"));
+  const apcRaw = text(formData, "apcAmount");
+  const apcAmount = apcRaw ? Math.round(Number(apcRaw) * 100) : null;
+  const apcCurrency = text(formData, "apcCurrency").toUpperCase() || "USD";
 
   if (!name || !newSlug || !subdomain) {
     journalBack(journal.slug, "", {
       error: "Journal name, slug, and subdomain are required.",
+    });
+  }
+
+  if (apcRaw && (!Number.isFinite(Number(apcRaw)) || Number(apcRaw) < 0)) {
+    journalBack(journal.slug, "", {
+      error: "The article processing charge must be a positive amount.",
+    });
+  }
+
+  if (!PAYMENT_CURRENCIES.includes(apcCurrency)) {
+    journalBack(journal.slug, "", {
+      error: "Choose a supported article processing charge currency.",
     });
   }
 
@@ -124,6 +140,9 @@ export async function updateJournalSettings(formData: FormData) {
         heroSubtitle: text(formData, "heroSubtitle"),
         accentColor: text(formData, "accentColor") || "#b7fa68",
         backgroundColor: text(formData, "backgroundColor") || "#19251f",
+        apcAmount,
+        apcCurrency,
+        apcDescription: text(formData, "apcDescription"),
         logoUrl: optional(formData, "logoUrl"),
         coverUrl: optional(formData, "coverUrl"),
         isPublished: flag(formData, "isPublished"),

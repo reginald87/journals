@@ -18,7 +18,7 @@ export default async function PoliciesPage({
       title="Journal<br><em>policies.</em>"
       lead="Peer review, research ethics, authorship, licensing, data availability, and conflicts of interest are published here after publisher approval."
       sectionLeft="09 — POLICIES"
-      sectionRight="EDITOR CONTENT PLACEHOLDERS"
+      sectionRight="EDITORIAL CONTENT PENDING"
       sideLinks={[
         { label: "Peer review", href: "#peer-review" },
         { label: "Research ethics", href: "#ethics" },

@@ -18,7 +18,7 @@ export default async function CallForPapersPage({
       title="Call for<br><em>papers.</em>"
       lead="Current calls, thematic collections, deadlines, and submission instructions are managed by the journal's editorial team."
       sectionLeft="05 — CALL FOR PAPERS"
-      sectionRight="EDITOR CONTENT PLACEHOLDERS"
+      sectionRight="EDITORIAL CONTENT PENDING"
       sideLinks={[
         { label: "Current call", href: "#call" },
         { label: "Topics", href: "#topics" },

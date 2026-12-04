@@ -26,7 +26,7 @@ export function ArticleList({
   if (!articles.length) {
     return (
       <div className="editor-placeholder">
-        NO PUBLISHED ARTICLES YET — ARTICLES WILL APPEAR HERE FROM THE CMS
+        No published articles yet. The first release will appear here.
       </div>
     );
   }

@@ -201,6 +201,13 @@
   border-bottom: 1px solid #a8b09e;
 }
 
+.login-alt {
+  display: block;
+  width: fit-content;
+  margin-top: 12px;
+  border-bottom-color: transparent;
+}
+
 @media (max-width: 880px) {
   .login-shell {
     grid-template-columns: 1fr;

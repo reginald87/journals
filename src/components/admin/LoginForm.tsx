@@ -37,7 +37,7 @@ export function LoginForm({ next }: { next: string }) {
         />
       </label>
       <button type="submit" disabled={pending}>
-        {pending ? "Signing in…" : "Sign in to the CMS ↗"}
+        {pending ? "Signing in…" : "Sign in ↗"}
       </button>
     </form>
   );

@@ -8,6 +8,7 @@ export function JournalAdminTabs({ slug }: { slug: string }) {
   const base = `/admin/journals/${slug}`;
   const tabs = [
     { label: "Overview", href: base, exact: true },
+    { label: "Submissions", href: `${base}/submissions` },
     { label: "Issues", href: `${base}/issues` },
     { label: "Articles", href: `${base}/articles` },
     { label: "Sections", href: `${base}/sections` },

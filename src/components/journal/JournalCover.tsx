@@ -12,13 +12,131 @@ function abbreviation(name: string) {
     .toUpperCase();
 }
 
+function seedFrom(value: string) {
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return Math.abs(hash);
+}
+
+function CoverMotif({ seed }: { seed: number }) {
+  const variant = seed % 3;
+  const cx = 92 + (seed % 56);
+  const cy = 70 + ((seed >> 3) % 40);
+
+  if (variant === 1) {
+    const lines = Array.from({ length: 13 }, (_, index) => {
+      const y = 14 + index * 13;
+      const amplitude = 5 + ((seed >> (index % 12)) % 14);
+      return {
+        d: `M -20 ${y} C 40 ${y - amplitude}, 82 ${y + amplitude}, 124 ${y - amplitude * 0.4} S 206 ${y + amplitude}, 260 ${y}`,
+        opacity: 0.6 - (index % 5) * 0.08,
+      };
+    });
+
+    return (
+      <svg
+        className="cover-svg"
+        viewBox="0 0 240 180"
+        preserveAspectRatio="xMidYMid slice"
+        aria-hidden="true"
+      >
+        {lines.map((line, index) => (
+          <path key={index} d={line.d} opacity={line.opacity} />
+        ))}
+        <circle className="cover-focus" cx={cx} cy={cy} r={9} />
+      </svg>
+    );
+  }
+
+  if (variant === 2) {
+    const dots: { x: number; y: number; radius: number; opacity: number }[] = [];
+
+    for (let row = 0; row < 12; row += 1) {
+      for (let col = 0; col < 16; col += 1) {
+        const x = 8 + col * 15;
+        const y = 10 + row * 14;
+        const distance = Math.hypot(x - cx, y - cy);
+        const radius = 4.4 - distance / 42;
+        if (radius > 0.45) {
+          dots.push({
+            x,
+            y,
+            radius,
+            opacity: Math.min(0.75, radius / 3.4),
+          });
+        }
+      }
+    }
+
+    return (
+      <svg
+        className="cover-svg"
+        viewBox="0 0 240 180"
+        preserveAspectRatio="xMidYMid slice"
+        aria-hidden="true"
+      >
+        {dots.map((dot, index) => (
+          <circle
+            key={index}
+            cx={dot.x}
+            cy={dot.y}
+            r={dot.radius}
+            opacity={dot.opacity}
+          />
+        ))}
+        <circle className="cover-focus" cx={cx} cy={cy} r={20} />
+      </svg>
+    );
+  }
+
+  const rings = Array.from({ length: 7 }, (_, index) => {
+    const step = index + 1;
+    return {
+      rx: 22 + step * 15 + ((seed >> (step % 12)) % (step * 6)),
+      ry: 15 + step * 10 + ((seed >> ((step + 2) % 12)) % (step * 5)),
+      rot: -28 + ((seed >> (step % 9)) % 84) + step * 4,
+      opacity: 0.64 - index * 0.072,
+    };
+  });
+
+  return (
+    <svg
+      className="cover-svg"
+      viewBox="0 0 240 180"
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+    >
+      {rings.map((ring, index) => (
+        <ellipse
+          key={index}
+          cx={cx}
+          cy={cy}
+          rx={ring.rx}
+          ry={ring.ry}
+          transform={`rotate(${ring.rot} ${cx} ${cy})`}
+          opacity={ring.opacity}
+        />
+      ))}
+      <circle className="cover-focus" cx={cx} cy={cy} r={13} />
+    </svg>
+  );
+}
+
 export function JournalCover({
   journal,
   index,
+  issueLabel,
 }: {
   journal: JournalDetail;
   index?: number;
+  issueLabel?: string | null;
 }) {
+  const seed = seedFrom(`${journal.slug}:${journal.name}`);
+  const abbr = abbreviation(journal.shortName || journal.name);
+  const number = String(index ?? 1).padStart(2, "0");
   const style = {
     "--journal-accent": journal.accentColor,
   } as CSSProperties;
@@ -26,43 +144,42 @@ export function JournalCover({
   return (
     <div className="cover-stage" style={style}>
       <span className="stage-index">
-        {abbreviation(journal.name)}&nbsp; / &nbsp;{String(index ?? 1).padStart(2, "0")}
+        {abbr}&nbsp;/&nbsp;{number}
       </span>
-      <div className="cover-shadow" />
-      <div className="journal-cover">
-        <div className="cover-top">
-          <span>
-            RESEARCH JOURNAL
-            <br />
-            PUBLICATIONS LIMITED
-          </span>
-          <span>{String(index ?? 1).padStart(2, "0")}</span>
+      <div className="cover-stack">
+        <div className="cover-underlay" aria-hidden="true">
+          <span>{issueLabel || "Journal archive"}</span>
+          <b>{abbr}</b>
         </div>
-        <div className="cover-art">
-          <div className="art-disc" />
-          <div className="art-orbit" />
-          <div className="art-orbit orbit-two" />
-          <div className="art-stem" />
-        </div>
-        <div
-          className="cover-title"
-          dangerouslySetInnerHTML={{
-            __html: journal.coverTitle || journal.shortName || journal.name,
-          }}
-        />
-        <div className="cover-bottom">
-          <span>
-            {journal.frequency
-              ? journal.frequency.toUpperCase()
-              : "PUBLICATION FREQUENCY TO BE CONFIRMED"}
+        <div className="journal-cover">
+          <span className="cover-spine" aria-hidden="true">
+            {abbr}
           </span>
-          <span>{abbreviation(journal.name)}</span>
+          <div className="cover-head">
+            <span className="cover-publisher">Research Journal Publications</span>
+            <span className="cover-number">{number}</span>
+          </div>
+          <div className="cover-art">
+            <CoverMotif seed={seed} />
+          </div>
+          <div
+            className="cover-title"
+            dangerouslySetInnerHTML={{
+              __html: journal.coverTitle || journal.shortName || journal.name,
+            }}
+          />
+          <div className="cover-foot">
+            <span>{journal.frequency || "Frequency to be confirmed"}</span>
+            <span className="cover-foot-issn">
+              {journal.issn ? `ISSN ${journal.issn}` : "Open access"}
+            </span>
+          </div>
         </div>
       </div>
       <div className="cover-caption">
-        JOURNAL IDENTITY
+        {issueLabel || "Journal identity"}
         <br />
-        {journal.coverUrl ? "PUBLISHED COVER" : "ARTWORK TO BE ADDED"}
+        {journal.coverUrl ? "Published cover" : "Generative artwork"}
       </div>
     </div>
   );

@@ -12,7 +12,7 @@ export default async function AdminDashboardPage({
   const publisher = await getPublisher();
   const journalIds = journals.map((journal) => journal.id);
 
-  const [pages, submissions, issues, publishedArticles, recentSubmissions] =
+  const [pages, submissions, issues, publishedArticles, recentSubmissions, payments] =
     await Promise.all([
       db.journalPage.count({ where: { journalId: { in: journalIds } } }),
       db.submission.count({ where: { journalId: { in: journalIds } } }),
@@ -20,13 +20,19 @@ export default async function AdminDashboardPage({
       db.article.count({
         where: { journalId: { in: journalIds }, status: "PUBLISHED" },
       }),
-      db.submission.findMany({
-        where: { journalId: { in: journalIds } },
-        orderBy: { createdAt: "desc" },
-        take: 6,
-        include: { journal: { select: { name: true, slug: true } } },
-      }),
-    ]);
+        db.submission.findMany({
+          where: { journalId: { in: journalIds } },
+          orderBy: { createdAt: "desc" },
+          take: 6,
+          include: { journal: { select: { name: true, slug: true } } },
+        }),
+        db.payment.findMany({
+          where: { journalId: { in: journalIds } },
+          orderBy: { createdAt: "desc" },
+          take: 6,
+          include: { journal: { select: { name: true, slug: true } } },
+        }),
+      ]);
 
   const publishedCount = journals.filter((journal) => journal.isPublished).length;
 
@@ -87,6 +93,10 @@ export default async function AdminDashboardPage({
         <div className="admin-stat">
           <b>{issues}</b>
           <span>Issues</span>
+        </div>
+        <div className="admin-stat">
+          <b>{payments.length}</b>
+          <span>Payments</span>
         </div>
       </section>
 

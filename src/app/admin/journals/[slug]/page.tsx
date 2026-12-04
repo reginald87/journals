@@ -162,6 +162,53 @@ export default async function JournalSettingsPage({
             />
           </div>
 
+          <div className="admin-field">
+            <label htmlFor="apcAmount">Article processing charge</label>
+            <input
+              id="apcAmount"
+              name="apcAmount"
+              type="number"
+              min="0"
+              step="0.01"
+              defaultValue={
+                journal.apcAmount ? (journal.apcAmount / 100).toFixed(2) : ""
+              }
+              placeholder="Leave blank for no fee"
+            />
+            <span className="hint">
+              Charged after acceptance. Leave blank when the journal has no fee.
+            </span>
+          </div>
+          <div className="admin-field">
+            <label htmlFor="apcCurrency">APC currency</label>
+            <select
+              id="apcCurrency"
+              name="apcCurrency"
+              defaultValue={journal.apcCurrency}
+            >
+              {["USD", "NGN", "GBP", "EUR", "GHS", "KES", "ZAR", "CAD", "AUD"].map(
+                (currency) => (
+                  <option key={currency} value={currency}>
+                    {currency}
+                  </option>
+                ),
+              )}
+            </select>
+            <span className="hint">
+              Flutterwave, PayPal, and Paystack availability depends on the
+              currency selected.
+            </span>
+          </div>
+          <div className="admin-field full">
+            <label htmlFor="apcDescription">APC note</label>
+            <textarea
+              id="apcDescription"
+              name="apcDescription"
+              defaultValue={journal.apcDescription}
+              placeholder="Optional note shown to authors, e.g. what the charge covers."
+            />
+          </div>
+
           <div className="admin-field full">
             <label htmlFor="heroKicker">Home hero kicker</label>
             <input

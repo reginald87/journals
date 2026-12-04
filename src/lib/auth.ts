@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { cache } from "react";
 import bcrypt from "bcryptjs";
 import { db } from "./db";
@@ -79,10 +80,22 @@ export async function requireUser() {
   return user;
 }
 
+export async function requireAccount() {
+  const user = await getCurrentUser();
+  if (!user) {
+    redirect("/login?next=/author");
+  }
+  return user;
+}
+
 export function isPublisherAdmin(role: string) {
   return role === "SUPER_ADMIN" || role === "PUBLISHER_ADMIN";
 }
 
 export function canManageCms(role: string) {
   return isPublisherAdmin(role) || role === "JOURNAL_MANAGER" || role === "EDITOR";
+}
+
+export function homePathForRole(role: string) {
+  return canManageCms(role) ? "/admin" : "/author";
 }

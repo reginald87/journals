@@ -35,7 +35,7 @@ export default async function ArchivesPage({
       />
       <SectionOverline
         left="08 — ARCHIVES"
-        right={issues.length ? `${issues.length} PUBLISHED ISSUE${issues.length === 1 ? "" : "S"}` : "EDITOR CONTENT PLACEHOLDERS"}
+        right={issues.length ? `${issues.length} PUBLISHED ISSUE${issues.length === 1 ? "" : "S"}` : "EDITORIAL CONTENT PENDING"}
       />
       <section className="page-body">
         <aside className="side-index">
@@ -75,7 +75,7 @@ export default async function ArchivesPage({
             <>
               <p>Issues will appear here after editors publish them from the journal CMS.</p>
               <div className="editor-placeholder">
-                NO PUBLISHED ISSUES YET — ARCHIVE WILL POPULATE FROM PUBLISHED
+                No published issues yet. The archive will populate from published articles.
                 ISSUE RECORDS
               </div>
             </>

@@ -34,7 +34,7 @@ export default async function EditorialBoardPage({
       />
       <SectionOverline
         left="03 — EDITORIAL TEAM"
-        right={team.length ? "EDITOR APPROVED" : "EDITOR CONTENT PLACEHOLDERS"}
+          right={team.length ? "EDITOR APPROVED" : "EDITORIAL CONTENT PENDING"}
       />
       <section className="page-body">
         <aside className="side-index">
@@ -81,7 +81,7 @@ export default async function EditorialBoardPage({
                 listed here after confirmation.
               </p>
               <div className="editor-placeholder">
-                EDITOR: ADD APPROVED EDITORIAL TEAM MEMBERS, ROLES, AND
+                The editorial office will add approved editorial team members, roles, and
                 AFFILIATIONS
               </div>
             </>
@@ -104,7 +104,7 @@ export default async function EditorialBoardPage({
                   address and contact guidance.
                 </p>
                 <div className="editor-placeholder">
-                  EDITOR: ADD THE JOURNAL CONTACT EMAIL IN THE CMS
+                  The editorial office will add the journal contact email.
                 </div>
               </>
             )}

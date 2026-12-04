@@ -41,7 +41,7 @@ export default async function CurrentIssuePage({
       />
       <SectionOverline
         left="07 — CURRENT ISSUE"
-        right={issue ? "PUBLISHED" : "EDITOR CONTENT PLACEHOLDERS"}
+        right={issue ? "PUBLISHED" : "EDITORIAL CONTENT PENDING"}
       />
       <section className="page-body">
         <aside className="side-index">
@@ -75,7 +75,7 @@ export default async function CurrentIssuePage({
                 published.
               </p>
               <div className="editor-placeholder">
-                NO CURRENT ISSUE PUBLISHED — EDITOR: CREATE AND PUBLISH AN ISSUE
+                No current issue published. The editorial office will create and publish an issue.
                 IN THE CMS
               </div>
             </>
