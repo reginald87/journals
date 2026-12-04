@@ -1,0 +1,167 @@
+import { notFound } from "next/navigation";
+import { getJournalContext } from "@/lib/journal-context";
+import { getArticle } from "@/lib/queries";
+import { withBase } from "@/lib/site";
+
+function parseKeywords(value: string) {
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed.filter(Boolean).map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+export default async function ArticlePage({
+  params,
+}: PageProps<"/journals/[slug]/articles/[articleId]">) {
+  const { slug, articleId } = await params;
+  const context = await getJournalContext(slug);
+  if (!context) notFound();
+
+  const { journal, basePath } = context;
+  const article = await getArticle(journal.id, articleId);
+  if (!article) notFound();
+
+  const keywords = parseKeywords(article.keywords);
+  const publishedDate = article.publishedAt
+    ? new Intl.DateTimeFormat("en", { dateStyle: "long" }).format(article.publishedAt)
+    : null;
+
+  return (
+    <main className="container article-page">
+      <header className="article-header">
+        <a
+          className="article-tag"
+          href={
+            article.issue
+              ? withBase(basePath, `issues/${article.issue.id}`)
+              : withBase(basePath, "current-issue")
+          }
+        >
+          {article.section?.name || "RESEARCH ARTICLE"}
+        </a>
+        <h1>{article.title}</h1>
+        <p className="article-byline">
+          {article.authors.length
+            ? article.authors.map((author, index) => (
+                <span key={author.id}>
+                  <b>{author.name}</b>
+                  {author.isCorresponding ? " ✉" : ""}
+                  {index < article.authors.length - 1 ? ", " : ""}
+                </span>
+              ))
+            : "Author names to be added by the editor"}
+        </p>
+        <div className="article-submeta">
+          {article.doi ? <span>DOI {article.doi}</span> : <span>DOI to be assigned</span>}
+          {article.issue ? (
+            <span>
+              {article.issue.year}
+              {article.issue.volume ? ` · VOL. ${article.issue.volume}` : ""}
+              {article.issue.number ? ` · NO. ${article.issue.number}` : ""}
+            </span>
+          ) : null}
+          {article.startPage ? (
+            <span>
+              PP. {article.startPage}
+              {article.endPage ? `–${article.endPage}` : ""}
+            </span>
+          ) : null}
+          {publishedDate ? <span>PUBLISHED {publishedDate.toUpperCase()}</span> : null}
+        </div>
+      </header>
+
+      <section className="article-layout">
+        <article className="article-content">
+          <h2>Abstract</h2>
+          {article.abstract ? (
+            <p className="article-abstract">{article.abstract}</p>
+          ) : (
+            <div className="editor-placeholder">
+              ABSTRACT TO BE ADDED BY THE EDITOR
+            </div>
+          )}
+
+          {keywords.length ? (
+            <>
+              <h2>Keywords</h2>
+              <p>{keywords.join(" · ")}</p>
+            </>
+          ) : null}
+
+          {article.authors.length ? (
+            <>
+              <h2>Authors and affiliations</h2>
+              {article.authors.map((author) => (
+                <p key={author.id}>
+                  <b>{author.name}</b>
+                  {author.affiliation ? ` — ${author.affiliation}` : ""}
+                  {author.orcid ? (
+                    <>
+                      {" "}
+                      <a href={`https://orcid.org/${author.orcid}`} target="_blank" rel="noreferrer">
+                        ORCID {author.orcid}
+                      </a>
+                    </>
+                  ) : null}
+                </p>
+              ))}
+            </>
+          ) : null}
+
+          {article.files.length ? (
+            <>
+              <h2>Full text</h2>
+              {article.files.map((file) => (
+                <p key={file.id}>
+                  <a className="arrow-link" href={file.storageKey} target="_blank" rel="noreferrer">
+                    {file.fileName} <span>↗</span>
+                  </a>
+                </p>
+              ))}
+            </>
+          ) : null}
+        </article>
+
+        <aside className="article-side">
+          <div className="article-fact-box">
+            <h3>ARTICLE DETAILS</h3>
+            <dl>
+              <div>
+                <dt>Journal</dt>
+                <dd>{journal.shortName || journal.name}</dd>
+              </div>
+              <div>
+                <dt>Section</dt>
+                <dd>{article.section?.name || "Editor to assign"}</dd>
+              </div>
+              <div>
+                <dt>Language</dt>
+                <dd>{article.language.toUpperCase()}</dd>
+              </div>
+              <div>
+                <dt>License</dt>
+                <dd>{article.license || "Editor to confirm"}</dd>
+              </div>
+            </dl>
+          </div>
+
+          {article.pdfUrl ? (
+            <a className="article-download" href={article.pdfUrl} target="_blank" rel="noreferrer">
+              Download PDF ↗
+            </a>
+          ) : (
+            <div className="editor-placeholder">
+              PDF TO BE ADDED BY THE EDITOR
+            </div>
+          )}
+
+          <a className="arrow-link" href={withBase(basePath, "current-issue")}>
+            Back to current issue <span>→</span>
+          </a>
+        </aside>
+      </section>
+    </main>
+  );
+}

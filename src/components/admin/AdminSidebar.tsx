@@ -1,0 +1,71 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+type JournalLink = {
+  id: string;
+  name: string;
+  slug: string;
+  isPublished: boolean;
+};
+
+function linkClass(pathname: string, href: string, exact = false) {
+  const active = exact
+    ? pathname === href
+    : pathname === href || pathname.startsWith(`${href}/`);
+  return `admin-nav-link${active ? " active" : ""}`;
+}
+
+export function AdminSidebar({
+  publisherName,
+  journals,
+}: {
+  publisherName: string;
+  journals: JournalLink[];
+}) {
+  const pathname = usePathname();
+
+  return (
+    <aside className="admin-sidebar">
+      <Link href="/admin" className="admin-brand">
+        <span className="admin-seal">R</span>
+        <span>
+          <b>{publisherName}</b>
+          <small>PUBLISHER CMS</small>
+        </span>
+      </Link>
+
+      <nav className="admin-nav" aria-label="CMS navigation">
+        <div className="admin-nav-section">
+          <span className="admin-nav-label">Workspace</span>
+          <Link href="/admin" className={linkClass(pathname, "/admin", true)}>
+            Dashboard
+          </Link>
+          <Link
+            href="/admin/publisher"
+            className={linkClass(pathname, "/admin/publisher")}
+          >
+            Publisher settings
+          </Link>
+        </div>
+
+        <div className="admin-nav-section">
+          <span className="admin-nav-label">Journals</span>
+          {journals.map((journal) => (
+            <Link
+              key={journal.id}
+              href={`/admin/journals/${journal.slug}`}
+              className={linkClass(pathname, `/admin/journals/${journal.slug}`)}
+            >
+              <span>{journal.name}</span>
+              {!journal.isPublished ? (
+                <em className="admin-draft-dot" title="Not published" />
+              ) : null}
+            </Link>
+          ))}
+        </div>
+      </nav>
+    </aside>
+  );
+}

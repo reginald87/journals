@@ -7,112 +7,21 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Publisher {
-  id          String    @id @default(cuid())
-  name        String
-  slug        String    @unique
-  description String    @default("")
-  logoUrl     String?
-  websiteUrl  String?
-  contactEmail String?
-  primaryColor String @default("#151712")
-  accentColor String @default("#d3f36a")
-  footerText  String @default("")
-  journals    Journal[]
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+enum UserRole {
+  SUPER_ADMIN
+  PUBLISHER_ADMIN
+  JOURNAL_MANAGER
+  EDITOR
+  REVIEWER
+  AUTHOR
 }
 
-model Journal {
-  id             String    @id @default(cuid())
-  publisherId    String
-  publisher      Publisher @relation(fields: [publisherId], references: [id], onDelete: Cascade)
-  name           String
-  slug           String    @unique
-  subdomain      String    @unique
-  tagline        String    @default("")
-  description    String    @default("")
-  issn           String?
-  discipline     String    @default("")
-  accentColor    String    @default("#b7fa68")
-  backgroundColor String  @default("#111410")
-  logoUrl        String?
-  coverUrl       String?
-  isPublished    Boolean   @default(false)
-  sortOrder      Int       @default(0)
-  pages          JournalPage[]
-  issues         Issue[]
-  sections       Section[]
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
-
-  @@index([publisherId, isPublished, sortOrder])
-}
-
-model JournalPage {
-  id        String   @id @default(cuid())
-  journalId String
-  journal   Journal  @relation(fields: [journalId], references: [id], onDelete: Cascade)
-  title     String
-  slug      String
-  body      String   @default("")
-  sortOrder Int      @default(0)
-  isVisible Boolean @default(true)
-  updatedAt DateTime @updatedAt
-
-  @@unique([journalId, slug])
-  @@index([journalId, sortOrder])
-}
-
-model Section {
-  id        String   @id @default(cuid())
-  journalId String
-  journal   Journal  @relation(fields: [journalId], references: [id], onDelete: Cascade)
-  name      String
-  slug      String
-  summary   String   @default("")
-  articles  Article[]
-  createdAt DateTime @default(now())
-
-  @@unique([journalId, slug])
-}
-
-model Issue {
-  id          String    @id @default(cuid())
-  journalId   String
-  journal     Journal   @relation(fields: [journalId], references: [id], onDelete: Cascade)
-  volume      Int?
-  number      Int?
-  year        Int
-  title       String    @default("")
-  description String    @default("")
-  coverUrl    String?
-  publishedAt DateTime?
-  isCurrent   Boolean   @default(false)
-  articles    Article[]
-  createdAt   DateTime  @default(now())
-
-  @@index([journalId, year])
-}
-
-model Article {
-  id            String   @id @default(cuid())
-  issueId       String?
-  issue         Issue?   @relation(fields: [issueId], references: [id], onDelete: SetNull)
-  sectionId     String?
-  section       Section? @relation(fields: [sectionId], references: [id], onDelete: SetNull)
-  title         String
-  abstract      String   @default("")
-  authors       String   @default("[]")
-  doi           String?
-  keywords      String   @default("[]")
-  pdfUrl        String?
-  status        ArticleStatus @default(DRAFT)
-  submittedAt   DateTime @default(now())
-  publishedAt   DateTime?
-  updatedAt     DateTime @updatedAt
-
-  @@index([issueId, status])
+enum JournalMemberRole {
+  MANAGER
+  EDITOR
+  SECTION_EDITOR
+  REVIEWER
+  AUTHOR
 }
 
 enum ArticleStatus {
@@ -124,4 +33,507 @@ enum ArticleStatus {
   PRODUCTION
   PUBLISHED
   DECLINED
+}
+
+enum SubmissionStatus {
+  DRAFT
+  SUBMITTED
+  EDITORIAL_REVIEW
+  UNDER_REVIEW
+  REVISION_REQUESTED
+  RESUBMITTED
+  COPYEDITING
+  PRODUCTION
+  PUBLISHED
+  DECLINED
+  WITHDRAWN
+}
+
+enum DecisionType {
+  ACCEPT
+  REVISE
+  DECLINE
+  SEND_FOR_REVIEW
+}
+
+enum ReviewRoundStatus {
+  PENDING
+  OPEN
+  COMPLETED
+  CANCELLED
+}
+
+enum ReviewAssignmentStatus {
+  INVITED
+  ACCEPTED
+  DECLINED
+  COMPLETED
+  CANCELLED
+}
+
+enum ReviewRecommendation {
+  ACCEPT
+  REVISE
+  DECLINE
+}
+
+enum SubmissionFileKind {
+  MANUSCRIPT
+  REVISION
+  SUPPLEMENTARY
+  REVIEW_ATTACHMENT
+  COPYEDIT
+  PRODUCTION
+  OTHER
+}
+
+enum ArticleFileKind {
+  PDF
+  FULL_TEXT
+  SUPPLEMENTARY
+  OTHER
+}
+
+enum PageBlockKind {
+  RICH_TEXT
+  CALLOUT
+  CTA
+  LINK_LIST
+  IMAGE
+}
+
+model Publisher {
+  id           String   @id @default(cuid())
+  name         String
+  slug         String   @unique
+  description  String   @default("")
+  logoUrl      String?
+  websiteUrl   String?
+  contactEmail String?
+  primaryColor String   @default("#151712")
+  accentColor  String   @default("#d3f36a")
+  footerText   String   @default("")
+  journals     Journal[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Journal {
+  id               String    @id @default(cuid())
+  publisherId      String
+  publisher        Publisher @relation(fields: [publisherId], references: [id], onDelete: Cascade)
+  name             String
+  shortName        String    @default("")
+  coverTitle       String    @default("")
+  slug             String    @unique
+  subdomain        String    @unique
+  tagline          String    @default("")
+  description      String    @default("")
+  issn             String?
+  eissn            String?
+  discipline       String    @default("")
+  frequency        String?
+  accessModel      String?
+  peerReviewModel  String?
+  contactEmail     String?
+  submissionEmail  String?
+  heroKicker       String    @default("")
+  heroTitle        String    @default("")
+  heroSubtitle     String    @default("")
+  accentColor      String    @default("#b7fa68")
+  backgroundColor  String    @default("#111410")
+  logoUrl          String?
+  coverUrl         String?
+  isPublished      Boolean   @default(false)
+  isFeatured       Boolean   @default(true)
+  sortOrder        Int       @default(0)
+
+  pages            JournalPage[]
+  navigationItems  NavigationItem[]
+  editorialMembers EditorialMember[]
+  sections         Section[]
+  issues           Issue[]
+  articles         Article[]
+  submissions      Submission[]
+  members          JournalMember[]
+  auditLogs        CmsAuditLog[]
+
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([publisherId, isPublished, sortOrder])
+}
+
+model JournalPage {
+  id        String      @id @default(cuid())
+  journalId String
+  journal   Journal     @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  title     String
+  slug      String
+  excerpt   String      @default("")
+  body      String      @default("")
+  sortOrder Int         @default(0)
+  isVisible Boolean     @default(true)
+  blocks    PageBlock[]
+  updatedAt DateTime    @updatedAt
+
+  @@unique([journalId, slug])
+  @@index([journalId, sortOrder])
+}
+
+model PageBlock {
+  id        String      @id @default(cuid())
+  pageId    String
+  page      JournalPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  kind      PageBlockKind @default(RICH_TEXT)
+  heading   String      @default("")
+  body      String      @default("")
+  settings  String      @default("{}")
+  sortOrder Int         @default(0)
+  isVisible Boolean     @default(true)
+
+  @@index([pageId, sortOrder])
+}
+
+model NavigationItem {
+  id         String          @id @default(cuid())
+  journalId  String
+  journal    Journal         @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  parentId   String?
+  parent     NavigationItem? @relation("NavigationTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children   NavigationItem[] @relation("NavigationTree")
+  label      String
+  href       String
+  isExternal Boolean         @default(false)
+  isVisible  Boolean         @default(true)
+  sortOrder  Int             @default(0)
+
+  @@index([journalId, sortOrder])
+}
+
+model EditorialMember {
+  id          String   @id @default(cuid())
+  journalId   String
+  journal     Journal  @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  name        String
+  role        String
+  affiliation String   @default("")
+  bio         String   @default("")
+  email       String?
+  photoUrl    String?
+  sortOrder   Int      @default(0)
+  isVisible   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  @@index([journalId, sortOrder])
+}
+
+model Section {
+  id          String       @id @default(cuid())
+  journalId   String
+  journal     Journal      @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  name        String
+  slug        String
+  summary     String       @default("")
+  articles    Article[]
+  submissions Submission[]
+  createdAt   DateTime     @default(now())
+
+  @@unique([journalId, slug])
+}
+
+model Issue {
+  id          String    @id @default(cuid())
+  journalId   String
+  journal     Journal   @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  slug        String?
+  volume      Int?
+  number      Int?
+  year        Int
+  title       String    @default("")
+  description String    @default("")
+  coverUrl    String?
+  publishedAt DateTime?
+  isCurrent   Boolean   @default(false)
+  articles    Article[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([journalId, slug])
+  @@index([journalId, year])
+}
+
+model Article {
+  id            String        @id @default(cuid())
+  journalId     String
+  journal       Journal       @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  issueId       String?
+  issue         Issue?        @relation(fields: [issueId], references: [id], onDelete: SetNull)
+  sectionId     String?
+  section       Section?      @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  submissionId  String?       @unique
+  submission    Submission?   @relation(fields: [submissionId], references: [id], onDelete: SetNull)
+  title         String
+  abstract      String        @default("")
+  keywords      String        @default("[]")
+  doi           String?
+  startPage     String?
+  endPage       String?
+  language      String        @default("en")
+  license       String?
+  pdfUrl        String?
+  status        ArticleStatus @default(DRAFT)
+  isFeatured    Boolean       @default(false)
+  submittedAt   DateTime      @default(now())
+  publishedAt   DateTime?
+  authors       ArticleAuthor[]
+  files         ArticleFile[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([journalId, status])
+  @@index([issueId, status])
+}
+
+model ArticleAuthor {
+  id             String  @id @default(cuid())
+  articleId      String
+  article        Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  name           String
+  email          String?
+  affiliation    String  @default("")
+  orcid          String?
+  isCorresponding Boolean @default(false)
+  sortOrder      Int     @default(0)
+
+  @@index([articleId, sortOrder])
+}
+
+model ArticleFile {
+  id        String          @id @default(cuid())
+  articleId String
+  article   Article         @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  kind      ArticleFileKind @default(PDF)
+  fileName  String
+  storageKey String
+  mimeType  String?
+  size      Int?
+  isPublic  Boolean         @default(true)
+  createdAt DateTime        @default(now())
+
+  @@index([articleId, kind])
+}
+
+model Submission {
+  id               String           @id @default(cuid())
+  journalId        String
+  journal          Journal          @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  sectionId        String?
+  section          Section?         @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  submittedById    String
+  submittedBy      User             @relation("SubmissionSubmitter", fields: [submittedById], references: [id])
+  assignedEditorId String?
+  assignedEditor   User?            @relation("SubmissionEditor", fields: [assignedEditorId], references: [id], onDelete: SetNull)
+  referenceCode    String           @unique
+  title            String
+  abstract         String           @default("")
+  keywords         String           @default("[]")
+  language         String           @default("en")
+  coverLetter      String           @default("")
+  competingInterests String         @default("")
+  funding          String           @default("")
+  dataAvailability String           @default("")
+  status           SubmissionStatus @default(DRAFT)
+  currentRound     Int              @default(0)
+  submittedAt      DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  authors           SubmissionAuthor[]
+  suggestedReviewers SuggestedReviewer[]
+  reviewRounds      ReviewRound[]
+  decisions         EditorialDecision[]
+  files             SubmissionFile[]
+  article           Article?
+
+  @@index([journalId, status])
+  @@index([submittedById])
+}
+
+model SubmissionAuthor {
+  id             String     @id @default(cuid())
+  submissionId   String
+  submission     Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  userId         String?
+  user           User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name           String
+  email          String
+  affiliation    String     @default("")
+  orcid          String?
+  isCorresponding Boolean   @default(false)
+  sortOrder      Int        @default(0)
+
+  @@index([submissionId, sortOrder])
+}
+
+model SuggestedReviewer {
+  id           String     @id @default(cuid())
+  submissionId String
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  name         String
+  email        String
+  affiliation  String     @default("")
+  notes        String     @default("")
+  sortOrder    Int        @default(0)
+
+  @@index([submissionId])
+}
+
+model ReviewRound {
+  id           String            @id @default(cuid())
+  submissionId String
+  submission   Submission        @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  round        Int
+  status       ReviewRoundStatus @default(PENDING)
+  editorId     String?
+  editor       User?             @relation("RoundEditor", fields: [editorId], references: [id], onDelete: SetNull)
+  startedAt    DateTime?
+  dueAt        DateTime?
+  completedAt  DateTime?
+  assignments  ReviewerAssignment[]
+  decisions    EditorialDecision[]
+  createdAt    DateTime          @default(now())
+
+  @@unique([submissionId, round])
+}
+
+model ReviewerAssignment {
+  id          String                 @id @default(cuid())
+  roundId     String
+  round       ReviewRound            @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  reviewerId  String
+  reviewer    User                   @relation("ReviewerAssignments", fields: [reviewerId], references: [id], onDelete: Cascade)
+  invitedById String?
+  invitedBy   User?                  @relation("ReviewInvites", fields: [invitedById], references: [id], onDelete: SetNull)
+  status      ReviewAssignmentStatus @default(INVITED)
+  dueAt       DateTime?
+  invitedAt   DateTime               @default(now())
+  respondedAt DateTime?
+  review      Review?
+
+  @@unique([roundId, reviewerId])
+  @@index([reviewerId, status])
+}
+
+model Review {
+  id                String               @id @default(cuid())
+  assignmentId      String               @unique
+  assignment        ReviewerAssignment   @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  recommendation    ReviewRecommendation
+  commentsToAuthor  String               @default("")
+  commentsToEditor  String               @default("")
+  attachmentUrl     String?
+  submittedAt       DateTime?
+
+  @@index([recommendation])
+}
+
+model EditorialDecision {
+  id           String       @id @default(cuid())
+  submissionId String
+  submission   Submission   @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  roundId      String?
+  round        ReviewRound? @relation(fields: [roundId], references: [id], onDelete: SetNull)
+  editorId     String
+  editor       User         @relation(fields: [editorId], references: [id])
+  decision     DecisionType
+  comments     String       @default("")
+  decidedAt    DateTime     @default(now())
+
+  @@index([submissionId, decidedAt])
+}
+
+model SubmissionFile {
+  id           String             @id @default(cuid())
+  submissionId String
+  submission   Submission         @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  kind         SubmissionFileKind @default(MANUSCRIPT)
+  fileName     String
+  storageKey   String
+  mimeType     String?
+  size         Int?
+  uploadedById String?
+  uploadedBy   User?              @relation("FileUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime           @default(now())
+
+  @@index([submissionId, kind])
+}
+
+model User {
+  id                  String               @id @default(cuid())
+  email               String               @unique
+  name                String
+  passwordHash        String?
+  role                UserRole             @default(AUTHOR)
+  affiliation         String               @default("")
+  orcid               String?
+  isActive            Boolean              @default(true)
+  emailVerifiedAt     DateTime?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  sessions            Session[]
+  memberships         JournalMember[]
+  submissions         Submission[]         @relation("SubmissionSubmitter")
+  assignedSubmissions Submission[]         @relation("SubmissionEditor")
+  submissionAuthors   SubmissionAuthor[]
+  reviewRounds        ReviewRound[]        @relation("RoundEditor")
+  reviewAssignments   ReviewerAssignment[] @relation("ReviewerAssignments")
+  reviewInvites       ReviewerAssignment[] @relation("ReviewInvites")
+  decisions           EditorialDecision[]
+  uploadedFiles       SubmissionFile[]     @relation("FileUploader")
+  auditLogs           CmsAuditLog[]        @relation("AuditActor")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model JournalMember {
+  id        String            @id @default(cuid())
+  journalId String
+  journal   Journal           @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      JournalMemberRole @default(AUTHOR)
+  title     String            @default("")
+  isActive  Boolean           @default(true)
+  createdAt DateTime          @default(now())
+
+  @@unique([journalId, userId])
+  @@index([userId, role])
+}
+
+model CmsAuditLog {
+  id         String   @id @default(cuid())
+  journalId  String?
+  journal    Journal? @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  actorId    String?
+  actor      User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String
+  entityId   String
+  summary    String   @default("")
+  metadata   String   @default("{}")
+  createdAt  DateTime @default(now())
+
+  @@index([journalId, createdAt])
+  @@index([entityType, entityId])
 }

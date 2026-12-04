@@ -1,0 +1,58 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { AdminSidebar } from "@/components/admin/AdminSidebar";
+import { getAccessibleJournals, requireStaff } from "@/lib/admin";
+import { logout } from "@/lib/auth-actions";
+import { getPublisher } from "@/lib/queries";
+import "./admin.css";
+
+export const metadata: Metadata = {
+  title: {
+    default: "Publisher CMS",
+    template: "%s · Publisher CMS",
+  },
+  robots: { index: false, follow: false },
+};
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
+  const user = await requireStaff();
+  const [journals, publisher] = await Promise.all([
+    getAccessibleJournals(),
+    getPublisher(),
+  ]);
+
+  return (
+    <div className="admin-shell">
+      <AdminSidebar
+        publisherName={publisher?.name ?? "Research Journal Publications"}
+        journals={journals.map((journal) => ({
+          id: journal.id,
+          name: journal.name,
+          slug: journal.slug,
+          isPublished: journal.isPublished,
+        }))}
+      />
+      <div className="admin-main">
+        <header className="admin-topbar">
+          <Link href="/" className="admin-view-site">
+            View directory ↗
+          </Link>
+          <div className="admin-user">
+            <span>
+              <b>{user.name}</b>
+              <small>
+                {user.role.replaceAll("_", " ")} · {user.email}
+              </small>
+            </span>
+            <form action={logout}>
+              <button type="submit">Sign out</button>
+            </form>
+          </div>
+        </header>
+        <div className="admin-content">{children}</div>
+      </div>
+    </div>
+  );
+}

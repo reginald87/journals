@@ -1,0 +1,145 @@
+"use client";
+
+import { useMemo, useState, type CSSProperties } from "react";
+
+export type DirectoryJournal = {
+  id: string;
+  name: string;
+  shortName: string;
+  discipline: string;
+  description: string;
+  tagline: string;
+  href: string;
+  accentColor: string;
+  articleCount: number;
+  issueCount: number;
+};
+
+export function JournalDirectory({
+  journals,
+  initialQuery = "",
+}: {
+  journals: DirectoryJournal[];
+  initialQuery?: string;
+}) {
+  const [query, setQuery] = useState(initialQuery);
+  const [discipline, setDiscipline] = useState("all");
+
+  const disciplines = useMemo(
+    () => [...new Set(journals.map((journal) => journal.discipline))].sort(),
+    [journals],
+  );
+
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+
+    return journals.filter((journal) => {
+      if (discipline !== "all" && journal.discipline !== discipline) {
+        return false;
+      }
+      if (!needle) return true;
+
+      return [journal.name, journal.shortName, journal.discipline, journal.description]
+        .join(" ")
+        .toLowerCase()
+        .includes(needle);
+    });
+  }, [discipline, journals, query]);
+
+  return (
+    <div className="directory-browser">
+      <div className="directory-tools">
+        <label className="directory-search">
+          <span className="sr-only">Search journals</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="m16 16 4 4" />
+          </svg>
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search journals, subjects or keywords"
+            type="search"
+          />
+        </label>
+
+        <label className="directory-select">
+          <span>Subject</span>
+          <select
+            value={discipline}
+            onChange={(event) => setDiscipline(event.target.value)}
+          >
+            <option value="all">All disciplines</option>
+            {disciplines.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <span className="directory-result" aria-live="polite">
+          {String(filtered.length).padStart(2, "0")} /{" "}
+          {String(journals.length).padStart(2, "0")} titles
+        </span>
+      </div>
+
+      {filtered.length ? (
+        <div className="directory-list">
+          {filtered.map((journal, index) => (
+            <a
+              className="directory-row"
+              href={journal.href}
+              key={journal.id}
+              style={
+                { "--journal-accent": journal.accentColor } as CSSProperties
+              }
+            >
+              <span className="directory-index">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <span className="directory-copy">
+                <span className="directory-subject">
+                  {journal.discipline}
+                </span>
+                <span className="directory-name">{journal.name}</span>
+                <span className="directory-description">
+                  {journal.description || journal.tagline}
+                </span>
+              </span>
+              <span className="directory-meta">
+                <span>
+                  <b>{journal.articleCount}</b> article
+                  {journal.articleCount === 1 ? "" : "s"}
+                </span>
+                <span>
+                  <b>{journal.issueCount}</b> issue
+                  {journal.issueCount === 1 ? "" : "s"}
+                </span>
+              </span>
+              <span className="directory-open">
+                View journal
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M5 15 15 5M7 5h8v8" />
+                </svg>
+              </span>
+            </a>
+          ))}
+        </div>
+      ) : (
+        <div className="directory-no-results">
+          <p>No journals match “{query || discipline}”.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("");
+              setDiscipline("all");
+            }}
+          >
+            Clear filters
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
