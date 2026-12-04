@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { Carousel } from "@/components/directory/Carousel";
 import { JournalContents } from "@/components/journal/JournalContents";
 import { JournalCover } from "@/components/journal/JournalCover";
 import { getJournalContext } from "@/lib/journal-context";
@@ -72,6 +73,13 @@ export default async function JournalHomePage({
     },
   ];
 
+  const standards = [
+    { title: "Peer-reviewed", copy: "Editorial review designed to support quality and rigor." },
+    { title: "Author-focused", copy: "Clear guidance from submission through publication decisions." },
+    { title: "Discoverable", copy: "Structured issues, article pages, and archive access." },
+    { title: "Integrity-led", copy: "Publishing policies that protect research standards." },
+  ];
+
   return (
     <main>
       <section className="hero-band">
@@ -87,13 +95,18 @@ export default async function JournalHomePage({
               <a className="button-light" href={withBase(basePath, "submit")}>
                 Submit your manuscript
               </a>
-              <a className="link-quiet" href={withBase(basePath, "authors")}>
-                Read author guidelines
+              <a className="link-quiet" href={withBase(basePath, "current-issue")}>
+                Explore current issue
               </a>
+            </div>
+            <div className="hero-metrics">
+              <span>Peer reviewed</span>
+              <span>{journal.accessModel || "Open to global readership"}</span>
+              <span>{journal.frequency || "Editorial schedule"}</span>
             </div>
             <div className="hero-note">
               <span className="status-dot" />
-              <span>Volume / issue</span>
+              <span>Current issue</span>
               <b>{issueLine}</b>
             </div>
           </div>
@@ -216,7 +229,52 @@ export default async function JournalHomePage({
             </a>
           ))}
         </div>
+
+        <div className="standards-strip">
+          {standards.map((item) => (
+            <div className="standard-item" key={item.title}>
+              <b>{item.title}</b>
+              <p>{item.copy}</p>
+            </div>
+          ))}
+        </div>
       </section>
+
+      {articles.length > 0 ? (
+        <section className="container journal-carousel-section" data-reveal>
+          <header className="section-head slim">
+            <span className="section-num">03</span>
+            <div className="section-heading">
+              <span className="eyebrow">Latest research</span>
+              <h2>Articles from this issue</h2>
+            </div>
+            <a className="section-link" href={withBase(basePath, "current-issue")}>
+              View issue
+            </a>
+          </header>
+          <Carousel label="Latest articles" className="journal-article-carousel">
+            {articles.slice(0, 8).map((article, index) => (
+              <a
+                key={article.id}
+                className="journal-article-slide"
+                href={withBase(basePath, `articles/${article.id}`)}
+              >
+                <div className="journal-article-slide-top">
+                  <span>{article.section?.name || "Research article"}</span>
+                  <span>{String(index + 1).padStart(2, "0")}</span>
+                </div>
+                <h3>{article.title}</h3>
+                <p>
+                  {article.authors.length
+                    ? article.authors.map((author) => author.name).join(", ")
+                    : "Authors to be added"}
+                </p>
+                <span className="journal-article-slide-link">Read article ↗</span>
+              </a>
+            ))}
+          </Carousel>
+        </section>
+      ) : null}
 
       <section className="submit-strip">
         <div className="container strip-inner">

@@ -49,11 +49,7 @@ export async function JournalFooter({
           <span>Journal content is managed by the publisher.</span>
         </div>
       </footer>
-      <div className="editor-note">
-        {journal.isPublished
-          ? "JOURNAL CONTENT IS MANAGED THROUGH THE CMS"
-          : "SAMPLE JOURNAL · EDITORIAL CONTENT PENDING"}
-      </div>
+
     </>
   );
 }

@@ -27,11 +27,11 @@ export function JournalHeader({
       <div className="topline">
         <div className="container top-inner">
           <span>{journal.publisher.name.toUpperCase()}</span>
-          <span>PEER REVIEWED · {journal.discipline.toUpperCase() || "OPEN ACCESS JOURNAL NETWORK"}</span>
+          <span>{journal.discipline ? `${journal.discipline.toUpperCase()} · PEER-REVIEWED JOURNAL` : "PEER-REVIEWED SCHOLARLY JOURNAL"}</span>
         </div>
       </div>
       <header className="masthead container">
-        <a className="wordmark" href={homeHref}>
+        <a className="wordmark" href={homeHref} aria-label={`${journal.name} home`}>
           <span className="seal">{journal.name.charAt(0)}</span>
           <span className="brandtext">
             <b>
@@ -47,16 +47,13 @@ export function JournalHeader({
           </span>
         </a>
         <div className="mast-meta">
-          <span>{issueLabel || "VOLUME / ISSUE"}</span>
-          <b>
-            {journal.issn
-              ? `ISSN ${journal.issn}`
-              : "ISSN — EDITOR SETUP REQUIRED"}
-          </b>
+          <span>{issueLabel || "CURRENT ISSUE"}</span>
+          <b>{journal.issn ? `ISSN ${journal.issn}` : "ISSN TO BE ASSIGNED"}</b>
         </div>
-        <a className="submit-small" href={submitHref}>
-            Submit your manuscript
-        </a>
+        <div className="mast-actions">
+          <a className="mast-link" href={withBase(basePath, "current-issue")}>Browse issue</a>
+          <a className="submit-small" href={submitHref}>Submit manuscript</a>
+        </div>
       </header>
       <JournalNav items={journal.navigationItems} basePath={basePath} />
     </>
