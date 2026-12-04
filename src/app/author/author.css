@@ -6,9 +6,9 @@
   --author-canvas: #f1f2ec;
   --author-dark: #151712;
   --author-accent: #d3f36a;
-  --author-serif: Georgia, "Times New Roman", serif;
-  --author-sans: Arial, Helvetica, sans-serif;
-  --author-mono: "Cascadia Mono", "SF Mono", Consolas, monospace;
+  --author-serif: var(--font-serif);
+  --author-sans: var(--font-sans);
+  --author-mono: var(--font-mono);
 
   min-height: 100vh;
   display: flex;
@@ -16,7 +16,7 @@
   background: var(--author-canvas);
   color: var(--author-ink);
   font-family: var(--author-sans);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }

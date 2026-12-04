@@ -17,8 +17,8 @@
   --line: #d7e0e4;
   --line-dark: #b9c7ce;
   --white: #ffffff;
-  --serif: var(--font-source-serif), Georgia, serif;
-  --sans: var(--font-inter), Arial, sans-serif;
+  --serif: var(--font-serif);
+  --sans: var(--font-sans);
   --max: 1320px;
 }
 

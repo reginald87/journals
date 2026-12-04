@@ -16,8 +16,8 @@
   --line-strong: #d1d1d1;
   --line-dark: rgba(255, 255, 255, 0.14);
 
-  --serif: var(--font-source-serif), "Source Serif 4", Georgia, "Times New Roman", serif;
-  --sans: var(--font-inter), "Inter", Arial, Helvetica, sans-serif;
+  --serif: var(--font-serif);
+  --sans: var(--font-sans);
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", Consolas,
     "Liberation Mono", monospace;
 

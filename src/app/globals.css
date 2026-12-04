@@ -4,6 +4,17 @@
   box-sizing: border-box;
 }
 
+:root {
+  --font-sans: var(--font-inter), "Inter", Arial, Helvetica, sans-serif;
+  --font-serif: var(--font-source-serif), "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+  --text-base: 16px;
+  --text-sm: 14px;
+  --text-xs: 12px;
+  --line-base: 1.6;
+  --line-tight: 1.15;
+}
+
 html {
   -webkit-text-size-adjust: 100%;
 }
@@ -16,6 +27,11 @@ body {
 
 body {
   min-height: 100vh;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--line-base);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 img,
@@ -34,4 +50,15 @@ input,
 textarea,
 select {
   font: inherit;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-serif);
+  line-height: var(--line-tight);
+  letter-spacing: -0.02em;
 }

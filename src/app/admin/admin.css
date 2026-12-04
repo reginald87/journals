@@ -10,7 +10,7 @@
   grid-template-columns: 268px minmax(0, 1fr);
   background: var(--admin-paper);
   color: var(--admin-ink);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
 }
 
 .admin-sidebar {
@@ -42,19 +42,19 @@
   border-radius: 50%;
   background: var(--admin-accent);
   color: var(--admin-ink);
-  font: 600 17px Georgia, serif;
+  font: 600 17px/1 var(--font-serif);
 }
 
 .admin-brand b {
   display: block;
   max-width: 180px;
-  font: 500 13px/1.3 Georgia, serif;
+  font: 500 14px/1.3 var(--font-serif);
 }
 
 .admin-brand small,
 .admin-nav-label {
   display: block;
-  font: 8px/1.4 monospace;
+  font: 11px/1.4 var(--font-mono);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: #7e8876;
@@ -125,7 +125,7 @@
 }
 
 .admin-view-site {
-  font: 9px monospace;
+  font: 11px/1.4 var(--font-mono);
   letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--admin-muted);
@@ -146,7 +146,7 @@
 .admin-user small {
   display: block;
   margin-top: 2px;
-  font: 8px monospace;
+  font: 11px/1.4 var(--font-mono);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--admin-muted);
@@ -182,7 +182,7 @@
 
 .admin-kicker {
   margin: 0 0 12px;
-  font: 8px monospace;
+  font: 11px/1.4 var(--font-mono);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--admin-muted);
@@ -190,7 +190,7 @@
 
 .admin-title {
   margin: 0;
-  font: 400 clamp(32px, 4.2vw, 58px) / 0.98 Georgia, serif;
+  font: 400 clamp(32px, 4.2vw, 58px)/0.98 var(--font-serif);
   letter-spacing: -0.055em;
 }
 
@@ -292,14 +292,14 @@
 
 .admin-stat b {
   display: block;
-  font: 400 38px/1 Georgia, serif;
+  font: 400 38px/1 var(--font-serif);
   letter-spacing: -0.04em;
 }
 
 .admin-stat span {
   display: block;
   margin-top: 9px;
-  font: 8px monospace;
+  font: 11px/1.4 var(--font-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--admin-muted);
@@ -321,12 +321,12 @@
 
 .admin-section-head h2 {
   margin: 0;
-  font: 500 22px Georgia, serif;
+  font: 500 22px/1.1 var(--font-serif);
   letter-spacing: -0.03em;
 }
 
 .admin-section-head span {
-  font: 8px monospace;
+  font: 11px/1.4 var(--font-mono);
   letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--admin-muted);
@@ -352,7 +352,7 @@
 .admin-table th {
   padding: 11px 12px 9px 0;
   text-align: left;
-  font: 8px monospace;
+  font: 11px/1.4 var(--font-mono);
   letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--admin-muted);
@@ -374,14 +374,14 @@
 }
 
 .admin-table .admin-table-main {
-  font: 500 15px Georgia, serif;
+  font: 500 16px/1.2 var(--font-serif);
   letter-spacing: -0.01em;
 }
 
 .admin-table .admin-table-sub {
   display: block;
   margin-top: 3px;
-  font: 8px monospace;
+  font: 11px/1.4 var(--font-mono);
   letter-spacing: 0.03em;
   color: var(--admin-muted);
 }
@@ -392,7 +392,7 @@
   border: 1px solid var(--admin-line);
   background: #fff;
   padding: 7px 8px;
-  font: 11px/1.4 Arial, Helvetica, sans-serif;
+  font: 12px/1.5 var(--font-sans);
   color: var(--admin-ink);
 }
 
@@ -403,7 +403,7 @@
 .admin-status {
   display: inline-block;
   padding: 3px 7px;
-  font: 8px monospace;
+  font: 11px/1.4 var(--font-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   border: 1px solid var(--admin-line);
@@ -425,7 +425,7 @@
 
 .admin-card > h2 {
   margin: 0 0 6px;
-  font: 500 22px Georgia, serif;
+  font: 500 22px/1.1 var(--font-serif);
   letter-spacing: -0.02em;
 }
 
@@ -454,7 +454,7 @@
 
 .admin-field > label,
 .admin-field > span.label {
-  font: 8px monospace;
+  font: 11px/1.4 var(--font-mono);
   letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--admin-muted);
@@ -467,7 +467,7 @@
   border: 1px solid var(--admin-line);
   background: #fff;
   padding: 10px 11px;
-  font: 12px/1.55 Arial, Helvetica, sans-serif;
+  font: 14px/1.6 var(--font-sans);
   color: var(--admin-ink);
   outline: none;
 }
@@ -486,12 +486,12 @@
 
 .admin-field textarea.code {
   min-height: 360px;
-  font: 11px/1.6 Consolas, Monaco, monospace;
+  font: 12px/1.6 var(--font-mono);
   background: #f7f8f1;
 }
 
 .admin-field .hint {
-  font: 9px/1.6 monospace;
+  font: 11px/1.6 var(--font-mono);
   color: #8a917f;
 }
 
@@ -517,7 +517,7 @@
 }
 
 .admin-form-actions .admin-hint {
-  font: 9px monospace;
+  font: 11px/1.4 var(--font-mono);
   color: var(--admin-muted);
   margin-left: auto;
 }
@@ -543,7 +543,7 @@
 .admin-tab {
   padding: 9px 13px;
   border-bottom: 2px solid transparent;
-  font: 9px monospace;
+  font: 11px/1.4 var(--font-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--admin-muted);
@@ -568,7 +568,7 @@
 
 .admin-overline {
   margin: 0 0 11px;
-  font: 8px monospace;
+  font: 11px/1.4 var(--font-mono);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--admin-muted);
@@ -586,7 +586,7 @@
   flex-wrap: wrap;
   gap: 14px;
   margin-top: 13px;
-  font: 8px monospace;
+  font: 11px/1.4 var(--font-mono);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--admin-muted);
@@ -611,7 +611,7 @@
 }
 
 .admin-link {
-  font: 9px monospace;
+  font: 11px/1.4 var(--font-mono);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #46562e;
@@ -639,7 +639,7 @@ button.admin-link.danger {
 .admin-note code {
   padding: 1px 4px;
   background: rgba(21, 23, 18, 0.06);
-  font: 9px monospace;
+  font: 11px/1.4 var(--font-mono);
 }
 
 .admin-editorial-list {
@@ -662,7 +662,7 @@ button.admin-link.danger {
 .admin-editorial-item summary span {
   display: block;
   margin-top: 3px;
-  font: 8px monospace;
+  font: 11px/1.4 var(--font-mono);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--admin-muted);

@@ -401,7 +401,6 @@ export function SubmissionForm({
             {pending ? "Submitting…" : "Submit manuscript"}
           </button>
         )}
-        <span className="hint">Your manuscript file has been uploaded.</span>
       </div>
     </form>
   );
