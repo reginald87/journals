@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { register, type RegisterState } from "@/lib/auth-actions";
 
-export function RegisterForm() {
+export function RegisterForm({ next }: { next?: string }) {
   const [state, formAction, pending] = useActionState<RegisterState, FormData>(
     register,
     {},
@@ -11,6 +11,7 @@ export function RegisterForm() {
 
   return (
     <form className="login-form" action={formAction}>
+      {next ? <input type="hidden" name="next" value={next} /> : null}
       {state.error ? (
         <div className="login-error" role="alert">
           {state.error}

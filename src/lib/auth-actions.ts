@@ -78,6 +78,7 @@ export async function register(
   const orcid = String(formData.get("orcid") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   const confirmPassword = String(formData.get("confirmPassword") ?? "");
+  const next = String(formData.get("next") ?? "").trim();
 
   if (name.length < 2) {
     return { error: "Enter your full name." };
@@ -135,7 +136,14 @@ export async function register(
     console.error("Could not send the account creation email.", error);
   }
 
-  redirect("/author");
+  const fallback = homePathForRole(user.role);
+  const requested = safeNext(next, fallback);
+  const target =
+    requested.startsWith("/admin") && !canManageCms(user.role)
+      ? fallback
+      : requested;
+
+  redirect(target);
 }
 
 export async function logout() {

@@ -53,7 +53,7 @@
 
 .login-brandmark b {
   display: block;
-  font: 500 15px/1.2 var(--font-serif);
+  font: 600 15px/1.2 var(--font-serif);
 }
 
 .login-brandmark small,
@@ -78,14 +78,14 @@
 }
 
 .login-brand-copy h1 {
-  font: 400 clamp(42px, 5.4vw, 82px)/0.98 var(--font-serif);
-  letter-spacing: -0.055em;
+  font: 600 clamp(42px, 5.4vw, 82px)/0.98 var(--font-serif);
+  letter-spacing: -0.05em;
   margin: 0 0 26px;
 }
 
 .login-brand-copy h1 em {
   color: #d3f36a;
-  font-weight: 400;
+  font-weight: 500;
 }
 
 .login-brand-copy p:not(.login-overline) {
@@ -122,7 +122,7 @@
 }
 
 .login-card h2 {
-  font: 400 clamp(38px, 4vw, 54px)/1 var(--font-serif);
+  font: 600 clamp(38px, 4vw, 54px)/1 var(--font-serif);
   letter-spacing: -0.05em;
   margin: 0 0 12px;
 }
