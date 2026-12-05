@@ -60,6 +60,36 @@
   --j8-text: #ffffff;
 }
 
+/* =========================================
+   EXAMPLE USAGE CLASSES
+   ========================================= */
+
+/* Corporate Header */
+.corporate-header {
+  background-color: var(--integris-navy);
+  color: var(--integris-white);
+  border-bottom: 3px solid var(--integris-gold);
+}
+
+/* Journal Card Example (e.g., Journal 4) */
+.journal-card-4 {
+  background-color: var(--integris-white);
+  border-top: 5px solid var(--j4-primary);
+}
+
+.journal-card-4 .card-title {
+  color: var(--j4-primary);
+}
+
+.journal-card-4 .card-link {
+  color: var(--j4-accent-text);
+}
+
+.journal-card-4 .badge {
+  background-color: var(--j4-accent);
+  color: var(--j4-primary);
+}
+
 html {
   -webkit-text-size-adjust: 100%;
 }
