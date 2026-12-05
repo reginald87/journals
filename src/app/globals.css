@@ -13,6 +13,51 @@
   --text-xs: 12px;
   --line-base: 1.6;
   --line-tight: 1.15;
+
+  /* Integris Scholarly Publications — corporate colors */
+  --integris-navy: #172b4d;
+  --integris-gold: #c5a45e;
+  --integris-white: #ffffff;
+
+  /* Journal 1 — Medical and Health Sciences */
+  --j1-primary: #174a78;
+  --j1-text: #ffffff;
+
+  /* Journal 2 — Biological and Life Sciences */
+  --j2-primary: #246b45;
+  --j2-text: #ffffff;
+
+  /* Journal 3 — Physical and Applied Sciences */
+  --j3-primary: #343a40;
+  --j3-accent: #c87535;
+  --j3-accent-text: #a65921;
+  --j3-text: #ffffff;
+
+  /* Journal 4 — Agroecology, Climate and Sustainability */
+  --j4-primary: #66783a;
+  --j4-accent: #c4a044;
+  --j4-accent-text: #9c7d2d;
+  --j4-text: #ffffff;
+
+  /* Journal 5 — Applied Engineering and Digital Innovation */
+  --j5-primary: #55358a;
+  --j5-text: #ffffff;
+
+  /* Journal 6 — Society, Economy and Development */
+  --j6-primary: #812f46;
+  --j6-accent: #c3a16a;
+  --j6-accent-text: #9e7b41;
+  --j6-text: #ffffff;
+
+  /* Journal 7 — Humanities and Education */
+  --j7-primary: #187c80;
+  --j7-text: #ffffff;
+
+  /* Journal 8 — Governance, Law and Development Studies */
+  --j8-primary: #172b4d;
+  --j8-accent: #b69a58;
+  --j8-accent-text: #8f7538;
+  --j8-text: #ffffff;
 }
 
 html {

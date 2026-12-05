@@ -1,10 +1,10 @@
 .admin-shell {
-  --admin-ink: #0b1f26;
-  --admin-paper: #eaf2f1;
-  --admin-card: #f6fcfb;
-  --admin-line: #cfdddb;
-  --admin-muted: #5f706e;
-  --admin-accent: #2dd4bf;
+  --admin-ink: #172b4d;
+  --admin-paper: #f2efea;
+  --admin-card: #fcfaf6;
+  --admin-line: #ddd9cf;
+  --admin-muted: #706b5f;
+  --admin-accent: #c5a45e;
   min-height: 100vh;
   display: grid;
   grid-template-columns: 268px minmax(0, 1fr);
@@ -22,8 +22,8 @@
   flex-direction: column;
   gap: 30px;
   padding: 28px 22px;
-  background: #0b1f26;
-  color: #eaf2f1;
+  background: #172b4d;
+  color: #f2efea;
 }
 
 .admin-brand {
@@ -57,7 +57,7 @@
   font: 11px/1.4 var(--font-mono);
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #768886;
+  color: #888276;
 }
 
 .admin-nav {
@@ -85,16 +85,16 @@
   border-radius: 3px;
   font-size: 11px;
   line-height: 1.4;
-  color: #afc1bf;
+  color: #c1bbaf;
 }
 
 .admin-nav-link:hover {
   background: rgba(255, 255, 255, 0.06);
-  color: #eaf2f1;
+  color: #f2efea;
 }
 
 .admin-nav-link.active {
-  background: #232b2a;
+  background: #2b2823;
   color: var(--admin-accent);
 }
 
@@ -120,7 +120,7 @@
   min-height: 64px;
   padding: 12px 36px;
   border-bottom: 1px solid var(--admin-line);
-  background: rgba(246, 252, 251, 0.86);
+  background: rgba(252, 250, 246, 0.86);
   backdrop-filter: blur(8px);
 }
 
@@ -129,7 +129,7 @@
   letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--admin-muted);
-  border-bottom: 1px solid #9eb1ae;
+  border-bottom: 1px solid #b1ab9e;
 }
 
 .admin-user {
@@ -196,7 +196,7 @@
 
 .admin-title em {
   font-weight: 500;
-  color: #3e7a72;
+  color: #7a673e;
 }
 
 .admin-lead {
@@ -228,7 +228,7 @@
 }
 
 .admin-button:hover {
-  background: #25302f;
+  background: #302d25;
 }
 
 .admin-button.secondary {
@@ -265,9 +265,9 @@
 }
 
 .admin-flash.success {
-  background: #e7f4f2;
-  border-color: #bcdcd8;
-  color: #3e625d;
+  background: #e8f5e9;
+  border-color: #c8e6c9;
+  color: #2e7d32;
 }
 
 .admin-flash.error {
@@ -397,7 +397,7 @@
 }
 
 .admin-table input[type="checkbox"] {
-  accent-color: #305f59;
+  accent-color: #5f5030;
 }
 
 .admin-status {
@@ -411,9 +411,9 @@
 }
 
 .admin-status.live {
-  border-color: #92cec6;
-  background: #e3f4f2;
-  color: #32605a;
+  border-color: #a5d6a7;
+  background: #e8f5e9;
+  color: #2e7d32;
 }
 
 .admin-card {
@@ -475,8 +475,8 @@
 .admin-field input:focus,
 .admin-field select:focus,
 .admin-field textarea:focus {
-  border-color: #467c75;
-  box-shadow: 0 0 0 3px rgba(106, 243, 225, 0.3);
+  border-color: #7c6b46;
+  box-shadow: 0 0 0 3px rgba(243, 200, 106, 0.3);
 }
 
 .admin-field textarea {
@@ -487,12 +487,12 @@
 .admin-field textarea.code {
   min-height: 360px;
   font: 12px/1.6 var(--font-mono);
-  background: #f1f8f7;
+  background: #f8f6f1;
 }
 
 .admin-field .hint {
   font: 11px/1.6 var(--font-mono);
-  color: #7f918f;
+  color: #918b7f;
 }
 
 .admin-checkbox {
@@ -524,11 +524,11 @@
 
 .admin-note {
   padding: 13px 15px;
-  border-left: 3px solid #8ec9c1;
-  background: #e9f5f3;
+  border-left: 3px solid #a5d6a7;
+  background: #e8f5e9;
   font-size: 10px;
   line-height: 1.7;
-  color: #4d6864;
+  color: #2e7d32;
   margin-bottom: 22px;
 }
 
@@ -614,8 +614,8 @@
   font: 11px/1.4 var(--font-mono);
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #2e5651;
-  border-bottom: 1px solid #8eb5b0;
+  color: #56492e;
+  border-bottom: 1px solid #b5a98e;
 }
 
 .admin-link.danger {
@@ -625,7 +625,7 @@
 
 button.admin-link {
   border: 0;
-  border-bottom: 1px solid #8eb5b0;
+  border-bottom: 1px solid #b5a98e;
   background: none;
   padding: 0;
   cursor: pointer;
@@ -638,7 +638,7 @@ button.admin-link.danger {
 .admin-card code,
 .admin-note code {
   padding: 1px 4px;
-  background: rgba(18, 23, 22, 0.06);
+  background: rgba(23, 21, 18, 0.06);
   font: 11px/1.4 var(--font-mono);
 }
 
@@ -823,7 +823,7 @@ button.admin-link.danger {
 .admin-thread article {
   padding: 13px 15px;
   border: 1px solid var(--admin-line);
-  background: #f3f9f8;
+  background: #f9f7f3;
 }
 
 .admin-thread article.internal {

@@ -13,8 +13,8 @@ export default function NotFound() {
         display: "grid",
         placeItems: "center",
         padding: 30,
-        background: "#e8f0ef",
-        color: "#0b1f26",
+        background: "#f0ede8",
+        color: "#172b4d",
         fontFamily: "Georgia, serif",
       }}
     >
@@ -37,7 +37,7 @@ export default function NotFound() {
         >
           This page is not available.
         </h1>
-        <p style={{ fontSize: 14, lineHeight: 1.8, color: "#586563" }}>
+        <p style={{ fontSize: 14, lineHeight: 1.8, color: "#5a6778" }}>
           The journal or page you requested may have moved, or its address may
           be incorrect.
         </p>
@@ -46,7 +46,7 @@ export default function NotFound() {
           style={{
             display: "inline-block",
             marginTop: 18,
-            background: "#0e3b4a",
+            background: "#172b4d",
             color: "white",
             padding: "14px 22px",
             fontSize: 11,
