@@ -16,12 +16,33 @@ const sourceSerif = Source_Serif_4({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ?? process.env.APP_URL ?? "http://localhost:3000",
+  ),
   title: {
     default: "Research Journal Publications Limited",
-    template: "%s · Research Journal Publications Limited",
+    template: "%s � Research Journal Publications Limited",
   },
   description:
     "A network of scholarly journals published by Research Journal Publications Limited.",
+  robots: {
+    index: true,
+    follow: true,
+  },
+  openGraph: {
+    title: "Research Journal Publications Limited",
+    description:
+      "A network of scholarly journals published by Research Journal Publications Limited.",
+    url: "/",
+    siteName: "Research Journal Publications Limited",
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "Research Journal Publications Limited",
+    description:
+      "A network of scholarly journals published by Research Journal Publications Limited.",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

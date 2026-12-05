@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import { getJournalContext } from "@/lib/journal-context";
 import { articleFileHref, doiUrl } from "@/lib/publishing";
 import { getArticle } from "@/lib/queries";
@@ -11,6 +12,51 @@ function parseKeywords(value: string) {
   } catch {
     return [];
   }
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string; articleId: string }>;
+}): Promise<Metadata> {
+  const { slug, articleId } = await params;
+  const context = await getJournalContext(slug);
+  if (!context) {
+    return { title: "Article not found" };
+  }
+
+  const article = await getArticle(context.journal.id, articleId);
+  if (!article) {
+    return { title: "Article not found" };
+  }
+
+  const description = article.abstract || context.journal.description;
+
+  return {
+    title: article.title,
+    description,
+    alternates: {
+      canonical: `/journals/${context.journal.slug}/articles/${article.id}`,
+    },
+      openGraph: {
+        title: article.title,
+        description,
+        url: `/journals/${context.journal.slug}/articles/${article.id}`,
+        siteName: context.journal.publisher.name,
+        type: "article",
+        publishedTime: article.publishedAt?.toISOString(),
+        authors: article.authors.map((author) => author.name),
+      },
+    twitter: {
+      card: "summary_large_image",
+      title: article.title,
+      description,
+    },
+    robots: {
+      index: true,
+      follow: true,
+    },
+  };
 }
 
 export default async function ArticlePage({
@@ -32,7 +78,36 @@ export default async function ArticlePage({
   const pdfHref = article.pdfUrl ?? (pdfFile ? articleFileHref(pdfFile) : null);
 
   return (
-    <main className="container article-page">
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "ScholarlyArticle",
+            headline: article.title,
+            description: article.abstract || undefined,
+            datePublished: article.publishedAt?.toISOString() ?? undefined,
+            isPartOf: {
+              "@type": "Periodical",
+              name: context.journal.name,
+              ...(context.journal.issn ? { ISSN: context.journal.issn } : {}),
+            },
+            author: article.authors.map((author) => ({
+              "@type": "Person",
+              name: author.name,
+              ...(author.affiliation ? { affiliation: author.affiliation } : {}),
+              ...(author.orcid ? { identifier: { "@type": "ORCID", value: author.orcid } } : {}),
+            })),
+            publisher: {
+              "@type": "Organization",
+              name: context.journal.publisher.name,
+            },
+            ...(article.doi ? { identifier: { "@type": "DOI", value: article.doi } } : {}),
+          }),
+        }}
+      />
+      <main className="container article-page">
       <header className="article-header">
         <a
           className="article-tag"
@@ -171,6 +246,7 @@ export default async function ArticlePage({
           </a>
         </aside>
       </section>
-    </main>
+      </main>
+    </>
   );
 }

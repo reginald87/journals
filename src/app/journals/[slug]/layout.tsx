@@ -26,12 +26,33 @@ export async function generateMetadata({
   return {
     title: {
       default: context.journal.name,
-      template: `%s · ${context.journal.name}`,
+      template: `%s � ${context.journal.name}`,
     },
     description:
       context.journal.description ||
       context.journal.tagline ||
       "A scholarly journal published by Research Journal Publications Limited.",
+    alternates: {
+      canonical: `/journals/${context.journal.slug}`,
+    },
+    openGraph: {
+      title: context.journal.name,
+      description:
+        context.journal.description ||
+        context.journal.tagline ||
+        "A scholarly journal published by Research Journal Publications Limited.",
+      url: `/journals/${context.journal.slug}`,
+      siteName: context.journal.publisher.name,
+      type: "website",
+    },
+    twitter: {
+      card: "summary",
+      title: context.journal.name,
+      description:
+        context.journal.description ||
+        context.journal.tagline ||
+        "A scholarly journal published by Research Journal Publications Limited.",
+    },
   };
 }
 
