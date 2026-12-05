@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireJournalAccess } from "@/lib/admin";
+import { requireSubmissionAccess } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
 import { providerLabel } from "@/lib/payments";
 import {
+  assignReviewer,
+  assignSubmissionEditor,
+  postSubmissionComment,
   publishSubmission,
+  recordReview,
   recordSubmissionDecision,
+  startReviewRound,
   updateSubmissionStatus,
 } from "@/lib/submission-actions";
 import {
@@ -42,23 +47,54 @@ export default async function AdminSubmissionPage({
 }: PageProps<"/admin/journals/[slug]/submissions/[id]">) {
   const { slug, id } = await params;
   const query = await searchParams;
-  const { journal } = await requireJournalAccess(slug);
+  const { journal } = await requireSubmissionAccess(slug, id);
 
-  const submission = await db.submission.findFirst({
-    where: { id, journalId: journal.id },
-    include: {
-      section: true,
-      submittedBy: true,
-      authors: { orderBy: { sortOrder: "asc" } },
-      files: { orderBy: { createdAt: "asc" } },
-      decisions: {
-        orderBy: { decidedAt: "desc" },
-        include: { editor: { select: { name: true } } },
+  const [submission, editors] = await Promise.all([
+    db.submission.findFirst({
+      where: { id, journalId: journal.id },
+      include: {
+        section: true,
+        submittedBy: true,
+        assignedEditor: { select: { id: true, name: true, email: true } },
+        authors: { orderBy: { sortOrder: "asc" } },
+        files: {
+          orderBy: { createdAt: "asc" },
+          include: { uploadedBy: { select: { name: true } } },
+        },
+        comments: {
+          orderBy: { createdAt: "asc" },
+          include: { author: { select: { name: true, role: true } } },
+        },
+        decisions: {
+          orderBy: { decidedAt: "desc" },
+          include: { editor: { select: { name: true } } },
+        },
+        reviewRounds: {
+          orderBy: { round: "desc" },
+          include: {
+            editor: { select: { name: true } },
+            assignments: {
+              orderBy: { invitedAt: "desc" },
+              include: { reviewer: { select: { name: true, email: true } }, review: true },
+            },
+          },
+        },
+        payments: { orderBy: { createdAt: "desc" } },
+        article: true,
       },
-      payments: { orderBy: { createdAt: "desc" } },
-      article: true,
-    },
-  });
+    }),
+    db.user.findMany({
+      where: {
+        isActive: true,
+        OR: [
+          { role: { in: ["SUPER_ADMIN", "PUBLISHER_ADMIN"] } },
+          { memberships: { some: { journalId: journal.id, isActive: true, role: { in: ["MANAGER", "EDITOR"] } } } },
+        ],
+      },
+      select: { id: true, name: true, email: true, role: true },
+      orderBy: { name: "asc" },
+    }),
+  ]);
 
   if (!submission) notFound();
 
@@ -167,10 +203,13 @@ export default async function AdminSubmissionPage({
               <ul className="admin-detail-list">
                 {submission.files.map((file) => (
                   <li key={file.id}>
-                    <b>{file.fileName}</b>
+                    <b><a className="admin-link" href={`/api/files/${file.id}`} target="_blank" rel="noreferrer">{file.fileName}</a></b>
                     <br />
                     <span>
-                      {file.kind} &middot; {file.storageKey}
+                      {file.kind.replaceAll("_", " ")} &middot;{" "}
+                      {file.size ? Math.max(1, Math.round(file.size / 1024)) + " KB" : "File"} &middot;{" "}
+                      {formatSubmissionDate(file.createdAt)}
+                      {file.uploadedBy ? ` - ${file.uploadedBy.name}` : ""}
                     </span>
                   </li>
                 ))}
@@ -178,6 +217,45 @@ export default async function AdminSubmissionPage({
             ) : (
               <p className="admin-empty">No files have been uploaded.</p>
             )}
+          </section>
+
+          <section className="admin-section">
+            <div className="admin-section-head">
+              <h2>Discussion</h2>
+              <span>{submission.comments.length}</span>
+            </div>
+            {submission.comments.length ? (
+              <div className="admin-thread">
+                {submission.comments.map((comment) => (
+                  <article key={comment.id} className={comment.isInternal ? "internal" : ""}>
+                    <header>
+                      <b>{comment.author.name}</b>
+                      <span>
+                        {comment.isInternal ? "Internal note" : "Author-visible"} &middot;{" "}
+                        {formatSubmissionDate(comment.createdAt)}
+                      </span>
+                    </header>
+                    <p>{comment.body}</p>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className="admin-empty">No messages on this submission yet.</p>
+            )}
+            <form action={postSubmissionComment} className="admin-form-grid" style={{ marginTop: 16 }}>
+              <input type="hidden" name="journalSlug" value={journal.slug} />
+              <input type="hidden" name="submissionId" value={submission.id} />
+              <div className="admin-field full">
+                <label>Message</label>
+                <textarea name="body" required minLength={2} />
+              </div>
+              <div className="admin-field full">
+                <label><input type="checkbox" name="internal" /> Internal note (hidden from authors)</label>
+              </div>
+              <div className="admin-form-actions">
+                <button className="admin-button secondary" type="submit">Post message</button>
+              </div>
+            </form>
           </section>
 
           <section className="admin-section">
@@ -203,9 +281,110 @@ export default async function AdminSubmissionPage({
               <p className="admin-empty">No editorial decision recorded.</p>
             )}
           </section>
+
+          <section className="admin-section">
+            <div className="admin-section-head">
+              <h2>Peer review rounds</h2>
+              <span>{submission.reviewRounds.length}</span>
+            </div>
+            {submission.reviewRounds.length ? (
+              <div className="admin-editorial-list">
+                {submission.reviewRounds.map((round) => (
+                  <div className="admin-card" key={round.id}>
+                    <h3>Round {round.round}</h3>
+                    <p>
+                      {round.status} &middot; {round.editor?.name ?? "Editor"} &middot;{" "}
+                      {formatSubmissionDate(round.startedAt ?? round.createdAt)}
+                    </p>
+                    {round.assignments.length ? (
+                      <ul className="admin-detail-list">
+                        {round.assignments.map((assignment) => (
+                          <li key={assignment.id}>
+                            <b>{assignment.reviewer.name}</b> ({assignment.reviewer.email})
+                            <br />
+                            <span>{assignment.status}</span>
+                            {assignment.review ? (
+                              <p>
+                                Recommendation: {assignment.review.recommendation}
+                                {assignment.review.commentsToAuthor ? <><br />Author: {assignment.review.commentsToAuthor}</> : null}
+                                {assignment.review.commentsToEditor ? <><br />Editor: {assignment.review.commentsToEditor}</> : null}
+                              </p>
+                            ) : null}
+                            <form action={recordReview} className="admin-form-grid" style={{ marginTop: 12 }}>
+                              <input type="hidden" name="journalSlug" value={journal.slug} />
+                              <input type="hidden" name="submissionId" value={submission.id} />
+                              <input type="hidden" name="assignmentId" value={assignment.id} />
+                              <div className="admin-field">
+                                <label>Recommendation</label>
+                                <select name="recommendation" defaultValue={assignment.review?.recommendation ?? "REVISE"}>
+                                  <option value="ACCEPT">Accept</option>
+                                  <option value="REVISE">Revise</option>
+                                  <option value="DECLINE">Decline</option>
+                                </select>
+                              </div>
+                              <div className="admin-field">
+                                <label>Comments to author</label>
+                                <textarea name="commentsToAuthor" defaultValue={assignment.review?.commentsToAuthor ?? ""} />
+                              </div>
+                              <div className="admin-field full">
+                                <label>Comments to editor</label>
+                                <textarea name="commentsToEditor" defaultValue={assignment.review?.commentsToEditor ?? ""} />
+                              </div>
+                              <div className="admin-form-actions">
+                                <button className="admin-button secondary" type="submit">Save review</button>
+                              </div>
+                            </form>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="admin-empty">No reviewers assigned.</p>
+                    )}
+                    <form action={assignReviewer} className="admin-form-grid" style={{ marginTop: 16 }}>
+                      <input type="hidden" name="journalSlug" value={journal.slug} />
+                      <input type="hidden" name="submissionId" value={submission.id} />
+                      <input type="hidden" name="roundId" value={round.id} />
+                      <div className="admin-field">
+                        <label>Reviewer name</label>
+                        <input name="reviewerName" />
+                      </div>
+                      <div className="admin-field">
+                        <label>Reviewer email</label>
+                        <input name="reviewerEmail" type="email" required />
+                      </div>
+                      <div className="admin-form-actions">
+                        <button className="admin-button secondary" type="submit">Invite reviewer</button>
+                      </div>
+                    </form>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="admin-empty">No review round started.</p>
+            )}
+          </section>
         </div>
 
         <aside>
+          <form className="admin-card" action={assignSubmissionEditor}>
+            <input type="hidden" name="journalSlug" value={journal.slug} />
+            <input type="hidden" name="submissionId" value={submission.id} />
+            <h2>Assigned editor</h2>
+            <p>{submission.assignedEditor ? `${submission.assignedEditor.name} (${submission.assignedEditor.email})` : "No editor assigned."}</p>
+            <div className="admin-field">
+              <label htmlFor="editorId">Editor</label>
+              <select id="editorId" name="editorId" defaultValue={submission.assignedEditor?.id ?? ""}>
+                <option value="">Unassigned</option>
+                {editors.map((editor) => (
+                  <option key={editor.id} value={editor.id}>{editor.name} ({editor.email})</option>
+                ))}
+              </select>
+            </div>
+            <div className="admin-form-actions">
+              <button className="admin-button secondary" type="submit">Save assignment</button>
+            </div>
+          </form>
+
           <form className="admin-card" action={updateSubmissionStatus}>
             <input type="hidden" name="journalSlug" value={journal.slug} />
             <input type="hidden" name="submissionId" value={submission.id} />
@@ -225,6 +404,16 @@ export default async function AdminSubmissionPage({
               <button className="admin-button" type="submit">
                 Update status
               </button>
+            </div>
+          </form>
+
+          <form className="admin-card" action={startReviewRound}>
+            <input type="hidden" name="journalSlug" value={journal.slug} />
+            <input type="hidden" name="submissionId" value={submission.id} />
+            <h2>Peer review</h2>
+            <p>Start a review round, then invite reviewers and record their recommendations.</p>
+            <div className="admin-form-actions">
+              <button className="admin-button secondary" type="submit">Start review round</button>
             </div>
           </form>
 

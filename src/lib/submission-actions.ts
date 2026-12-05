@@ -2,10 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import type { DecisionType, SubmissionStatus } from "@prisma/client";
-import { requireJournalAccess, writeAudit } from "./admin";
+import type { DecisionType, ReviewRecommendation, SubmissionStatus } from "@prisma/client";
+import { canManageSubmission, requireJournalAccess, requireSubmissionAccess, requireSubmissionManagerAccess, writeAudit } from "./admin";
+import { normalizeEmail, requireUser } from "./auth";
 import { db } from "./db";
 import { notifySubmissionDecision, notifySubmissionStatus } from "./notifications";
+import { sendEmail } from "./email";
 import { SUBMISSION_STATUSES } from "./submission-status";
 
 const DECISIONS: DecisionType[] = [
@@ -14,6 +16,8 @@ const DECISIONS: DecisionType[] = [
   "DECLINE",
   "SEND_FOR_REVIEW",
 ];
+
+const RECOMMENDATIONS: ReviewRecommendation[] = ["ACCEPT", "REVISE", "DECLINE"];
 
 function text(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
@@ -50,7 +54,7 @@ export async function updateSubmissionStatus(formData: FormData) {
   const slug = text(formData, "journalSlug");
   const submissionId = text(formData, "submissionId");
   const statusValue = text(formData, "status") as SubmissionStatus;
-  const { user, journal } = await requireJournalAccess(slug);
+  const { user, journal } = await requireSubmissionAccess(slug, submissionId);
 
   if (!SUBMISSION_STATUSES.includes(statusValue)) {
     back(journal.slug, `/submissions/${submissionId}`, {
@@ -69,12 +73,20 @@ export async function updateSubmissionStatus(formData: FormData) {
     where: { id: submission.id },
     data: {
       status: statusValue,
+      ...(statusValue === "UNDER_REVIEW" && submission.currentRound === 0 ? { currentRound: 1 } : {}),
       submittedAt:
         statusValue === "SUBMITTED" && !submission.submittedAt
           ? new Date()
           : submission.submittedAt,
     },
   });
+
+  if (statusValue === "UNDER_REVIEW" && submission.currentRound === 0) {
+    const existing = await db.reviewRound.findFirst({ where: { submissionId: submission.id, round: 1 }, select: { id: true } });
+    if (!existing) {
+      await db.reviewRound.create({ data: { submissionId: submission.id, round: 1, status: "OPEN", editorId: user.id, startedAt: new Date() } });
+    }
+  }
 
   if (changed) {
     try {
@@ -106,7 +118,7 @@ export async function recordSubmissionDecision(formData: FormData) {
   const submissionId = text(formData, "submissionId");
   const decisionValue = text(formData, "decision") as DecisionType;
   const comments = text(formData, "comments");
-  const { user, journal } = await requireJournalAccess(slug);
+  const { user, journal } = await requireSubmissionAccess(slug, submissionId);
 
   if (!DECISIONS.includes(decisionValue)) {
     back(journal.slug, `/submissions/${submissionId}`, {
@@ -128,10 +140,22 @@ export async function recordSubmissionDecision(formData: FormData) {
           ? "DECLINED"
           : "UNDER_REVIEW";
 
+  const openRound = await db.reviewRound.findFirst({
+    where: { submissionId: submission.id, status: "OPEN" },
+    orderBy: { round: "desc" },
+    select: { id: true },
+  });
+
+  const roundId = openRound?.id ?? (decisionValue === "SEND_FOR_REVIEW"
+    ? (await db.reviewRound.findFirst({ where: { submissionId: submission.id, round: Math.max(submission.currentRound, 0) + 1 }, select: { id: true } }))?.id
+      ?? (await db.reviewRound.create({ data: { submissionId: submission.id, round: Math.max(submission.currentRound, 0) + 1, status: "OPEN", editorId: user.id, startedAt: new Date() } })).id
+    : null);
+
   await db.$transaction([
     db.editorialDecision.create({
       data: {
         submissionId: submission.id,
+        roundId: roundId ?? null,
         editorId: user.id,
         decision: decisionValue,
         comments,
@@ -139,8 +163,11 @@ export async function recordSubmissionDecision(formData: FormData) {
     }),
     db.submission.update({
       where: { id: submission.id },
-      data: { status: nextStatus },
+      data: { status: nextStatus, ...(decisionValue === "SEND_FOR_REVIEW" ? { currentRound: Math.max(submission.currentRound, 0) + 1 } : {}) },
     }),
+    ...(openRound && decisionValue !== "SEND_FOR_REVIEW"
+      ? [db.reviewRound.update({ where: { id: openRound.id }, data: { status: "COMPLETED", completedAt: new Date() } })]
+      : []),
   ]);
 
   try {
@@ -171,7 +198,7 @@ export async function recordSubmissionDecision(formData: FormData) {
 export async function publishSubmission(formData: FormData) {
   const slug = text(formData, "journalSlug");
   const submissionId = text(formData, "submissionId");
-  const { user, journal } = await requireJournalAccess(slug);
+  const { user, journal } = await requireSubmissionManagerAccess(slug, submissionId);
 
   const submission = await loadSubmission(journal.id, submissionId);
   if (!submission) {
@@ -250,4 +277,428 @@ export async function publishSubmission(formData: FormData) {
   back(journal.slug, `/submissions/${submission.id}`, {
     saved: "Article published and authors notified with the article link.",
   });
+}
+export async function startReviewRound(formData: FormData) {
+  const slug = text(formData, "journalSlug");
+  const submissionId = text(formData, "submissionId");
+  const { user, journal } = await requireSubmissionAccess(slug, submissionId);
+  const submission = await loadSubmission(journal.id, submissionId);
+  if (!submission) back(journal.slug, "/submissions", { error: "Submission not found." });
+
+  const round = submission.currentRound + 1;
+  await db.$transaction([
+    db.reviewRound.create({
+      data: {
+        submissionId: submission.id,
+        round,
+        status: "OPEN",
+        editorId: user.id,
+        startedAt: new Date(),
+      },
+    }),
+    db.submission.update({
+      where: { id: submission.id },
+      data: { status: "UNDER_REVIEW", currentRound: round },
+    }),
+  ]);
+
+  try {
+    await notifySubmissionStatus(submission, "UNDER_REVIEW");
+  } catch (error) {
+    console.error("Could not send review-start email.", error);
+  }
+
+  await writeAudit({
+    journalId: journal.id,
+    actorId: user.id,
+    action: "submission.review_round_started",
+    entityType: "Submission",
+    entityId: submission.id,
+    summary: `Review round ${round} started: ${submission.referenceCode}`,
+  });
+
+  refreshJournal(journal.slug);
+  back(journal.slug, `/submissions/${submission.id}`, { saved: `Review round ${round} started.` });
+}
+
+export async function assignReviewer(formData: FormData) {
+  const slug = text(formData, "journalSlug");
+  const submissionId = text(formData, "submissionId");
+  const roundId = text(formData, "roundId");
+  const email = normalizeEmail(text(formData, "reviewerEmail"));
+  const name = text(formData, "reviewerName");
+  const { user, journal } = await requireSubmissionAccess(slug, submissionId);
+
+  if (!email) {
+    back(journal.slug, `/submissions/${submissionId}`, { error: "Reviewer email is required." });
+  }
+
+  const round = await db.reviewRound.findFirst({
+    where: { id: roundId, submissionId, submission: { journalId: journal.id } },
+    include: { submission: { include: { journal: { include: { publisher: true } }, submittedBy: true, authors: true } } },
+  });
+  if (!round) back(journal.slug, `/submissions/${submissionId}`, { error: "Review round not found." });
+
+  let reviewer = await db.user.findUnique({ where: { email } });
+  if (!reviewer) {
+    reviewer = await db.user.create({
+      data: {
+        email,
+        name: name || email.split("@")[0],
+        role: "REVIEWER",
+        isActive: true,
+      },
+    });
+  }
+
+  await db.reviewerAssignment.upsert({
+    where: { roundId_reviewerId: { roundId: round.id, reviewerId: reviewer.id } },
+    update: { status: "INVITED", invitedById: user.id, invitedAt: new Date() },
+    create: { roundId: round.id, reviewerId: reviewer.id, invitedById: user.id, status: "INVITED" },
+  });
+
+  const base = (process.env.NEXT_PUBLIC_SITE_URL ?? process.env.APP_URL ?? "").replace(/\/$/, "");
+  const subject = `Review invitation - ${round.submission.journal.name}`;
+  const loginUrl = base ? `${base}/login?next=/reviewer` : "/login?next=/reviewer";
+  const resetUrl = base ? `${base}/forgot-password` : "/forgot-password";
+  const bodyText = `Dear ${reviewer.name},\n\nYou have been invited to review "${round.submission.title}" (${round.submission.referenceCode}) for ${round.submission.journal.name}.\n\nSign in to view the manuscript and submit your review: ${loginUrl}\nIf you do not have a password yet, set one here: ${resetUrl}\n\nThank you.`;
+  try {
+    const result = await sendEmail({ to: reviewer.email, subject, text: bodyText, replyTo: round.submission.journal.contactEmail ?? round.submission.journal.submissionEmail ?? undefined });
+    await db.notification.create({ data: { userId: reviewer.id, journalId: journal.id, submissionId, recipientEmail: reviewer.email, kind: "review.invited", subject, body: bodyText, provider: result.provider, status: result.sent ? "SENT" : "FAILED", error: result.error ?? null, sentAt: result.sent ? new Date() : null } });
+  } catch (error) {
+    console.error("Could not send review invitation.", error);
+  }
+
+  await writeAudit({
+    journalId: journal.id,
+    actorId: user.id,
+    action: "submission.reviewer_assigned",
+    entityType: "Submission",
+    entityId: submissionId,
+    summary: `Reviewer invited (${email}) for ${round.submission.referenceCode} round ${round.round}`,
+  });
+
+  refreshJournal(journal.slug);
+  back(journal.slug, `/submissions/${submissionId}`, { saved: "Reviewer invited." });
+}
+
+export async function recordReview(formData: FormData) {
+  const slug = text(formData, "journalSlug");
+  const submissionId = text(formData, "submissionId");
+  const assignmentId = text(formData, "assignmentId");
+  const recommendation = text(formData, "recommendation") as ReviewRecommendation;
+  const commentsToAuthor = text(formData, "commentsToAuthor");
+  const commentsToEditor = text(formData, "commentsToEditor");
+  const { user, journal } = await requireSubmissionAccess(slug, submissionId);
+
+  if (!RECOMMENDATIONS.includes(recommendation)) {
+    back(journal.slug, `/submissions/${submissionId}`, { error: "Choose a valid review recommendation." });
+  }
+
+  const assignment = await db.reviewerAssignment.findFirst({
+    where: { id: assignmentId, round: { submissionId, submission: { journalId: journal.id } } },
+    include: { review: true, round: { include: { submission: true } } },
+  });
+  if (!assignment) back(journal.slug, `/submissions/${submissionId}`, { error: "Reviewer assignment not found." });
+
+  await db.$transaction([
+    db.review.upsert({
+      where: { assignmentId: assignment.id },
+      update: { recommendation, commentsToAuthor, commentsToEditor, submittedAt: new Date() },
+      create: { assignmentId: assignment.id, recommendation, commentsToAuthor, commentsToEditor, submittedAt: new Date() },
+    }),
+    db.reviewerAssignment.update({
+      where: { id: assignment.id },
+      data: { status: "COMPLETED", respondedAt: new Date() },
+    }),
+  ]);
+
+  await writeAudit({
+    journalId: journal.id,
+    actorId: user.id,
+    action: "submission.review_recorded",
+    entityType: "Submission",
+    entityId: submissionId,
+    summary: `Review recorded (${recommendation}) for ${assignment.round.submission.referenceCode}`,
+  });
+
+  refreshJournal(journal.slug);
+  back(journal.slug, `/submissions/${submissionId}`, { saved: "Review recorded." });
+}
+
+export async function submitAssignedReview(formData: FormData) {
+  const assignmentId = text(formData, "assignmentId");
+  const recommendation = text(formData, "recommendation") as ReviewRecommendation;
+  const commentsToAuthor = text(formData, "commentsToAuthor");
+  const commentsToEditor = text(formData, "commentsToEditor");
+  const user = await requireUser();
+
+  if (!RECOMMENDATIONS.includes(recommendation)) {
+    redirect(`/reviewer/assignments/${assignmentId}?error=Choose%20a%20valid%20recommendation`);
+  }
+
+  const assignment = await db.reviewerAssignment.findFirst({
+    where: { id: assignmentId, reviewerId: user.id },
+    include: { round: { include: { submission: { include: { journal: true } } } } },
+  });
+  if (!assignment) redirect("/reviewer?error=Assignment%20not%20found");
+  if (assignment.status === "DECLINED") redirect(`/reviewer/assignments/${assignmentId}?error=You%20declined%20this%20invitation`);
+  if (assignment.status === "INVITED") redirect(`/reviewer/assignments/${assignmentId}?error=Accept%20the%20invitation%20before%20submitting`);
+
+  await db.$transaction([
+    db.review.upsert({
+      where: { assignmentId: assignment.id },
+      update: { recommendation, commentsToAuthor, commentsToEditor, submittedAt: new Date() },
+      create: { assignmentId: assignment.id, recommendation, commentsToAuthor, commentsToEditor, submittedAt: new Date() },
+    }),
+    db.reviewerAssignment.update({
+      where: { id: assignment.id },
+      data: { status: "COMPLETED", respondedAt: new Date() },
+    }),
+  ]);
+
+  await writeAudit({
+    journalId: assignment.round.submission.journalId,
+    actorId: user.id,
+    action: "submission.review_submitted",
+    entityType: "Submission",
+    entityId: assignment.round.submissionId,
+    summary: `Reviewer submitted ${recommendation} for ${assignment.round.submission.referenceCode}`,
+  });
+
+  const office = assignment.round.submission.journal.contactEmail ?? assignment.round.submission.journal.submissionEmail;
+  if (office) {
+    const subject = `Review submitted - ${assignment.round.submission.referenceCode}`;
+    const bodyText = `A review was submitted for ${assignment.round.submission.referenceCode} (${assignment.round.submission.title}).
+
+Recommendation: ${recommendation}`;
+    try {
+      const result = await sendEmail({ to: office, subject, text: bodyText });
+      await db.notification.create({ data: { journalId: assignment.round.submission.journalId, submissionId: assignment.round.submissionId, recipientEmail: office, kind: "review.submitted", subject, body: bodyText, provider: result.provider, status: result.sent ? "SENT" : "FAILED", error: result.error ?? null, sentAt: result.sent ? new Date() : null } });
+    } catch (error) {
+      console.error("Could not notify editorial office of review.", error);
+    }
+  }
+
+  revalidatePath("/reviewer");
+  revalidatePath(`/reviewer/assignments/${assignment.id}`);
+  revalidatePath(`/admin/journals/${assignment.round.submission.journal.slug}/submissions/${assignment.round.submissionId}`);
+  redirect(`/reviewer/assignments/${assignment.id}?saved=Review%20submitted`);
+}
+export async function assignSubmissionEditor(formData: FormData) {
+  const slug = text(formData, "journalSlug");
+  const submissionId = text(formData, "submissionId");
+  const editorId = text(formData, "editorId");
+  const { user, journal } = await requireSubmissionManagerAccess(slug, submissionId);
+
+  const submission = await loadSubmission(journal.id, submissionId);
+  if (!submission) back(journal.slug, "/submissions", { error: "Submission not found." });
+
+  let assignedEditorId: string | null = null;
+  if (editorId) {
+    const editor = await db.user.findFirst({
+      where: {
+        id: editorId,
+        isActive: true,
+        OR: [
+          { role: { in: ["SUPER_ADMIN", "PUBLISHER_ADMIN"] } },
+          { memberships: { some: { journalId: journal.id, isActive: true, role: { in: ["MANAGER", "EDITOR"] } } } },
+        ],
+      },
+      select: { id: true, name: true },
+    });
+    if (!editor) back(journal.slug, `/submissions/${submissionId}`, { error: "Select a valid editor for this journal." });
+    assignedEditorId = editor.id;
+  }
+
+  await db.submission.update({ where: { id: submission.id }, data: { assignedEditorId } });
+
+  await writeAudit({
+    journalId: journal.id,
+    actorId: user.id,
+    action: "submission.editor_assigned",
+    entityType: "Submission",
+    entityId: submission.id,
+    summary: assignedEditorId ? `Editor assigned: ${submission.referenceCode}` : `Editor unassigned: ${submission.referenceCode}`,
+  });
+
+  refreshJournal(journal.slug);
+  back(journal.slug, `/submissions/${submission.id}`, { saved: assignedEditorId ? "Editor assigned." : "Editor unassigned." });
+}
+export async function submitRevision(formData: FormData) {
+  const submissionId = text(formData, "submissionId");
+  const title = text(formData, "title");
+  const abstract = text(formData, "abstract");
+  const response = text(formData, "response");
+  const manuscript = formData.get("manuscript");
+  const manuscriptFile = manuscript instanceof File && manuscript.size > 0 ? manuscript : null;
+  const user = await requireUser();
+
+  if (title.length < 5) redirect(`/author/submissions/${submissionId}?error=Please+enter+a+manuscript+title`);
+  if (abstract.length < 50) redirect(`/author/submissions/${submissionId}?error=Please+enter+an+abstract+of+at+least+50+characters`);
+
+  const submission = await db.submission.findFirst({
+    where: { id: submissionId, OR: [{ submittedById: user.id }, { authors: { some: { userId: user.id } } }] },
+    include: { journal: { include: { publisher: true } }, submittedBy: true, authors: true },
+  });
+  if (!submission) redirect("/author?error=Submission+not+found");
+  if (!["REVISION_REQUESTED", "RESUBMITTED"].includes(submission.status)) {
+    redirect(`/author/submissions/${submissionId}?error=This+submission+is+not+accepting+revisions`);
+  }
+
+  let storageKey: string | null = null;
+  if (manuscriptFile) {
+    if (manuscriptFile.size > 25 * 1024 * 1024) redirect(`/author/submissions/${submissionId}?error=The+manuscript+file+must+be+25+MB+or+smaller`);
+    const accepted = ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
+    if (!accepted.includes(manuscriptFile.type)) redirect(`/author/submissions/${submissionId}?error=Please+upload+a+PDF+or+Word+manuscript+file`);
+    storageKey = `submissions/${submission.id}/revisions/${Date.now()}-${encodeURIComponent(manuscriptFile.name)}`;
+    const { putSubmissionFile } = await import("./storage");
+    await putSubmissionFile(storageKey, Buffer.from(await manuscriptFile.arrayBuffer()), { contentType: manuscriptFile.type });
+  }
+
+  await db.$transaction(async (tx) => {
+    await tx.submission.update({
+      where: { id: submission.id },
+      data: { title, abstract, status: "RESUBMITTED" },
+    });
+    if (response) {
+      await tx.submissionComment.create({
+        data: {
+          submissionId: submission.id,
+          authorId: user.id,
+          body: `Revision response:\n${response}`,
+        },
+      });
+    }
+    if (manuscriptFile && storageKey) {
+      await tx.submissionFile.create({
+        data: { submissionId: submission.id, kind: "REVISION", fileName: manuscriptFile.name, storageKey, mimeType: manuscriptFile.type || null, size: manuscriptFile.size, uploadedById: user.id },
+      });
+    }
+    await tx.cmsAuditLog.create({
+      data: { journalId: submission.journalId, actorId: user.id, action: "submission.revision_submitted", entityType: "Submission", entityId: submission.id, summary: `Revision submitted: ${submission.referenceCode}` },
+    });
+  });
+
+  try {
+    await notifySubmissionStatus({ ...submission, status: "RESUBMITTED" }, "RESUBMITTED");
+  } catch (error) {
+    console.error("Could not send revision notification.", error);
+  }
+  const office = submission.journal.contactEmail ?? submission.journal.submissionEmail;
+  if (office) {
+    const subject = `Revision submitted - ${submission.referenceCode}`;
+    const bodyText = `A revised manuscript was submitted for ${submission.referenceCode} (${submission.title}).`;
+    try {
+      const result = await sendEmail({ to: office, subject, text: bodyText });
+      await db.notification.create({ data: { journalId: submission.journalId, submissionId: submission.id, recipientEmail: office, kind: "submission.revision_submitted", subject, body: bodyText, provider: result.provider, status: result.sent ? "SENT" : "FAILED", error: result.error ?? null, sentAt: result.sent ? new Date() : null } });
+    } catch (error) { console.error("Could not notify editorial office of revision.", error); }
+  }
+
+  revalidatePath("/author");
+  revalidatePath(`/author/submissions/${submission.id}`);
+  revalidatePath(`/admin/journals/${submission.journal.slug}/submissions/${submission.id}`);
+  redirect(`/author/submissions/${submission.id}?saved=Revision+submitted`);
+}
+export async function respondToReviewInvitation(formData: FormData) {
+  const assignmentId = text(formData, "assignmentId");
+  const response = text(formData, "response");
+  const user = await requireUser();
+  const assignment = await db.reviewerAssignment.findFirst({
+    where: { id: assignmentId, reviewerId: user.id },
+    include: { round: { include: { submission: { include: { journal: true } } } } },
+  });
+  if (!assignment) redirect("/reviewer?error=Assignment%20not%20found");
+  if (!["INVITED", "ACCEPTED", "DECLINED"].includes(assignment.status)) {
+    redirect(`/reviewer/assignments/${assignmentId}?error=This%20invitation%20cannot%20be%20changed`);
+  }
+  const status = response === "DECLINE" ? "DECLINED" : "ACCEPTED";
+  await db.reviewerAssignment.update({
+    where: { id: assignment.id },
+    data: { status, respondedAt: new Date() },
+  });
+  const office = assignment.round.submission.journal.contactEmail ?? assignment.round.submission.journal.submissionEmail;
+  if (office) {
+    const subject = `Reviewer ${status.toLowerCase()} - ${assignment.round.submission.referenceCode}`;
+    const bodyText = `A reviewer ${status.toLowerCase()} the invitation for ${assignment.round.submission.referenceCode} (${assignment.round.submission.title}).`;
+    try {
+      const result = await sendEmail({ to: office, subject, text: bodyText });
+      await db.notification.create({ data: { journalId: assignment.round.submission.journalId, submissionId: assignment.round.submissionId, recipientEmail: office, kind: "review.invitation_response", subject, body: bodyText, provider: result.provider, status: result.sent ? "SENT" : "FAILED", error: result.error ?? null, sentAt: result.sent ? new Date() : null } });
+    } catch (error) { console.error("Could not notify editorial office of review response.", error); }
+  }
+  await writeAudit({
+    journalId: assignment.round.submission.journalId,
+    actorId: user.id,
+    action: "submission.review_invitation_responded",
+    entityType: "Submission",
+    entityId: assignment.round.submissionId,
+    summary: `Reviewer ${status.toLowerCase()} invitation for ${assignment.round.submission.referenceCode}`,
+  });
+  revalidatePath("/reviewer");
+  revalidatePath(`/reviewer/assignments/${assignment.id}`);
+  revalidatePath(`/admin/journals/${assignment.round.submission.journal.slug}/submissions/${assignment.round.submissionId}`);
+  redirect(`/reviewer/assignments/${assignment.id}?saved=Response%20saved`);
+}
+
+
+export async function postSubmissionComment(formData: FormData) {
+  const submissionId = text(formData, "submissionId");
+  const journalSlug = text(formData, "journalSlug");
+  const body = text(formData, "body");
+  const internal = formData.get("internal") === "on";
+  const user = await requireUser();
+
+  if (body.length < 2) {
+    redirect(journalSlug ? `/admin/journals/${journalSlug}/submissions/${submissionId}?error=Write%20a%20message%20before%20posting` : `/author/submissions/${submissionId}?error=Write%20a%20message%20before%20posting`);
+  }
+
+  const submission = await db.submission.findFirst({
+    where: { id: submissionId },
+    include: {
+      journal: true,
+      authors: { select: { userId: true } },
+    },
+  });
+  if (!submission) redirect("/author?error=Submission+not+found");
+
+  const isAuthor = submission.submittedById === user.id || submission.authors.some((author) => author.userId === user.id);
+  let isStaff = false;
+  if (journalSlug) {
+    const { journal } = await requireJournalAccess(journalSlug);
+    isStaff = journal.id === submission.journalId && (await canManageSubmission(user, journal.id, submission.assignedEditorId));
+  }
+
+  if (!isAuthor && !isStaff) {
+    redirect("/author?error=You+do+not+have+access+to+that+submission");
+  }
+
+  await db.submissionComment.create({
+    data: {
+      submissionId: submission.id,
+      authorId: user.id,
+      body,
+      isInternal: isStaff && internal,
+    },
+  });
+
+  if (isStaff) {
+    await writeAudit({
+      journalId: submission.journalId,
+      actorId: user.id,
+      action: "submission.comment_posted",
+      entityType: "Submission",
+      entityId: submission.id,
+      summary: `${internal ? "Internal" : "Author-visible"} comment posted on ${submission.referenceCode}`,
+    });
+  }
+
+  revalidatePath("/author");
+  revalidatePath(`/author/submissions/${submission.id}`);
+  revalidatePath(`/admin/journals/${submission.journal.slug}/submissions/${submission.id}`);
+  revalidatePath(`/admin/journals/${submission.journal.slug}/submissions`);
+
+  if (journalSlug) {
+    redirect(`/admin/journals/${journalSlug}/submissions/${submission.id}?saved=Comment%20posted`);
+  }
+  redirect(`/author/submissions/${submission.id}?saved=Comment%20posted`);
 }

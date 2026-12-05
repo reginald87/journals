@@ -814,3 +814,43 @@ button.admin-link.danger {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.admin-thread {
+  display: grid;
+  gap: 10px;
+}
+
+.admin-thread article {
+  padding: 13px 15px;
+  border: 1px solid var(--admin-line);
+  background: #f8f9f3;
+}
+
+.admin-thread article.internal {
+  background: #fbf1e6;
+  border-color: #e6cfb0;
+}
+
+.admin-thread header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 5px;
+}
+
+.admin-thread header b {
+  font-size: 13px;
+}
+
+.admin-thread header span {
+  color: var(--admin-muted);
+  font-size: 10px;
+}
+
+.admin-thread p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}

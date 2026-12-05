@@ -78,6 +78,64 @@ export async function requireJournalAccess(slug: string) {
   return { user, journal };
 }
 
+export async function isJournalManager(user: { id: string; role: string }, journalId: string) {
+  if (isPublisherAdmin(user.role)) return true;
+
+  const membership = await db.journalMember.findUnique({
+    where: { journalId_userId: { journalId, userId: user.id } },
+    select: { isActive: true, role: true },
+  });
+
+  return Boolean(membership?.isActive && membership.role === "MANAGER");
+}
+
+export async function canManageSubmission(
+  user: { id: string; role: string },
+  journalId: string,
+  assignedEditorId: string | null,
+) {
+  if (assignedEditorId === user.id) return true;
+  return isJournalManager(user, journalId);
+}
+
+export async function requireSubmissionAccess(slug: string, submissionId: string) {
+  const { user, journal } = await requireJournalAccess(slug);
+  const submission = await db.submission.findFirst({
+    where: { id: submissionId, journalId: journal.id },
+    select: { id: true, assignedEditorId: true },
+  });
+
+  if (!submission) notFound();
+
+  if (!(await canManageSubmission(user, journal.id, submission.assignedEditorId))) {
+    redirect(
+      `/admin/journals/${journal.slug}/submissions?error=You%20do%20not%20have%20access%20to%20that%20submission.`,
+    );
+  }
+
+  return { user, journal, submission };
+}
+
+export async function requireSubmissionManagerAccess(slug: string, submissionId?: string) {
+  const { user, journal } = await requireJournalAccess(slug);
+
+  if (!(await isJournalManager(user, journal.id))) {
+    redirect(
+      `/admin/journals/${journal.slug}/submissions?error=Only%20journal%20managers%20can%20perform%20that%20action.`,
+    );
+  }
+
+  if (!submissionId) return { user, journal };
+
+  const submission = await db.submission.findFirst({
+    where: { id: submissionId, journalId: journal.id },
+    select: { id: true, assignedEditorId: true },
+  });
+  if (!submission) notFound();
+
+  return { user, journal, submission };
+}
+
 export async function writeAudit(input: {
   journalId?: string | null;
   actorId: string;

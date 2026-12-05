@@ -14,7 +14,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const user = await getCurrentUser();
   if (user) redirect(homePathForRole(user.role));
 
-  const { next } = await searchParams;
+  const { next, reset } = await searchParams;
   const target = typeof next === "string" && next.startsWith("/") ? next : "";
 
   return (
@@ -49,8 +49,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <p className="login-overline">SECURE SIGN IN</p>
           <h2>Welcome back.</h2>
           <p className="login-lead">
-            Enter your author account or publisher staff credentials.
+            Enter your author, reviewer, or publisher staff credentials.
           </p>
+          {reset ? <p className="login-help" style={{ marginBottom: 16 }}>Password updated. Sign in with your new password.</p> : null}
           <LoginForm next={target} />
           <Link className="login-back" href="/register">
             New author? Create an account

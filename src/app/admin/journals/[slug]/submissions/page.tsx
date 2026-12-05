@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { requireJournalAccess } from "@/lib/admin";
+import { isJournalManager, requireJournalAccess } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
 import {
@@ -18,10 +18,14 @@ export default async function JournalSubmissionsPage({
 }: PageProps<"/admin/journals/[slug]/submissions">) {
   const { slug } = await params;
   const query = await searchParams;
-  const { journal } = await requireJournalAccess(slug);
+  const { user, journal } = await requireJournalAccess(slug);
+  const managesAll = await isJournalManager(user, journal.id);
 
   const submissions = await db.submission.findMany({
-    where: { journalId: journal.id },
+    where: {
+      journalId: journal.id,
+      ...(managesAll ? {} : { assignedEditorId: user.id }),
+    },
     orderBy: [{ updatedAt: "desc" }],
     include: {
       section: { select: { name: true } },

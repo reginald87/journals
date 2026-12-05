@@ -381,6 +381,7 @@ model Submission {
   reviewRounds      ReviewRound[]
   decisions         EditorialDecision[]
   files             SubmissionFile[]
+  comments          SubmissionComment[]
   article           Article?
   notifications     Notification[]
   payments          Payment[]
@@ -498,6 +499,19 @@ model SubmissionFile {
   @@index([submissionId, kind])
 }
 
+model SubmissionComment {
+  id           String     @id @default(cuid())
+  submissionId String
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  authorId     String
+  author       User       @relation("SubmissionComments", fields: [authorId], references: [id], onDelete: Cascade)
+  body         String
+  isInternal   Boolean    @default(false)
+  createdAt    DateTime   @default(now())
+
+  @@index([submissionId, createdAt])
+}
+
 model User {
   id                  String               @id @default(cuid())
   email               String               @unique
@@ -521,6 +535,7 @@ model User {
   reviewInvites       ReviewerAssignment[] @relation("ReviewInvites")
   decisions           EditorialDecision[]
   uploadedFiles       SubmissionFile[]     @relation("FileUploader")
+  submissionComments  SubmissionComment[]  @relation("SubmissionComments")
   auditLogs           CmsAuditLog[]        @relation("AuditActor")
   notifications       Notification[]
   payments            Payment[]            @relation("PaymentPayer")

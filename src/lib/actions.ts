@@ -347,12 +347,16 @@ export async function submitManuscript(
         },
       });
 
+      const storageKey = `submissions/${created.id}/manuscripts/${Date.now()}-${encodeURIComponent(manuscriptFile.name)}`;
+      const { putSubmissionFile } = await import("./storage");
+      await putSubmissionFile(storageKey, Buffer.from(await manuscriptFile.arrayBuffer()), { contentType: manuscriptFile.type });
+
       await transaction.submissionFile.create({
         data: {
           submissionId: created.id,
           kind: SubmissionFileKind.MANUSCRIPT,
           fileName: manuscriptFile.name,
-          storageKey: `submissions/${created.id}/manuscripts/${encodeURIComponent(manuscriptFile.name)}`,
+          storageKey,
           mimeType: manuscriptFile.type || null,
           size: manuscriptFile.size,
           uploadedById: user.id,

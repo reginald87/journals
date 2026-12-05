@@ -97,5 +97,30 @@ export function canManageCms(role: string) {
 }
 
 export function homePathForRole(role: string) {
-  return canManageCms(role) ? "/admin" : "/author";
+  if (canManageCms(role)) return "/admin";
+  if (role === "REVIEWER") return "/reviewer";
+  return "/author";
+}
+
+export async function requireReviewer() {
+  const user = await getCurrentUser();
+  if (!user) {
+    redirect("/login?next=/reviewer");
+  }
+  if (user.role !== "REVIEWER") {
+    const [assignment, membership] = await Promise.all([
+      db.reviewerAssignment.findFirst({
+        where: { reviewerId: user.id },
+        select: { id: true },
+      }),
+      db.journalMember.findFirst({
+        where: { userId: user.id, isActive: true, role: "REVIEWER" },
+        select: { id: true },
+      }),
+    ]);
+    if (!assignment && !membership) {
+      redirect(homePathForRole(user.role));
+    }
+  }
+  return user;
 }

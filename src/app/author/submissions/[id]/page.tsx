@@ -11,6 +11,7 @@ import {
   submissionStatusLabel,
   submissionStatusTone,
 } from "@/lib/submission-status";
+import { postSubmissionComment, submitRevision } from "@/lib/submission-actions";
 
 function parseKeywords(value: string) {
   try {
@@ -45,7 +46,7 @@ export default async function AuthorSubmissionPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ payment?: string }>;
+  searchParams: Promise<{ payment?: string; saved?: string; error?: string }>;
 }) {
   const { id } = await params;
   const query = await searchParams;
@@ -72,6 +73,12 @@ export default async function AuthorSubmissionPage({
         orderBy: { decidedAt: "desc" },
         include: { editor: { select: { name: true } } },
       },
+      files: { orderBy: { createdAt: "desc" } },
+      comments: {
+        where: { isInternal: false },
+        orderBy: { createdAt: "asc" },
+        include: { author: { select: { name: true, role: true } } },
+      },
     },
   });
 
@@ -90,6 +97,8 @@ export default async function AuthorSubmissionPage({
   const keywords = parseKeywords(submission.keywords);
   const latestDecision = submission.decisions[0];
   const paid = submission.payments.find((payment) => payment.status === "PAID");
+  const canRevise = ["REVISION_REQUESTED", "RESUBMITTED"].includes(submission.status);
+  const latestFiles = submission.files;
   const feeDue =
     Boolean(submission.journal.apcAmount) &&
     !paid &&
@@ -113,7 +122,16 @@ export default async function AuthorSubmissionPage({
             : "Payment could not be confirmed. No charge has been recorded."}
         </div>
       ) : null}
-
+      {query.saved ? (
+        <div className="author-flash success" role="status">
+          {query.saved}
+        </div>
+      ) : null}
+      {query.error ? (
+        <div className="author-flash error" role="alert">
+          {query.error}
+        </div>
+      ) : null}
 
       <header className="author-detail-head">
         <div className="author-submission-meta">
@@ -169,6 +187,59 @@ export default async function AuthorSubmissionPage({
 
       <div className="author-detail-grid">
         <div>
+          {canRevise ? (
+            <section className="author-panel">
+              <header className="author-panel-head">
+                <div>
+                  <p className="author-kicker">REVISION</p>
+                  <h2>{submission.status === "REVISION_REQUESTED" ? "Submit a revision" : "Revision submitted"}</h2>
+                </div>
+              </header>
+              <p className="author-note">Upload a revised manuscript and respond to the editorial request. The editorial team will be notified.</p>
+              <form action={submitRevision} className="author-form" style={{ marginTop: 16 }}>
+                <input type="hidden" name="submissionId" value={submission.id} />
+                <label className="author-field"><span>Title</span><input name="title" defaultValue={submission.title} required minLength={5} /></label>
+                <label className="author-field"><span>Abstract</span><textarea name="abstract" defaultValue={submission.abstract} required minLength={50} rows={8} /></label>
+                <label className="author-field"><span>Response to editors/reviewers</span><textarea name="response" rows={5} placeholder="Summarize the changes you made..." /></label>
+                <label className="author-field"><span>Revised manuscript (PDF or Word)</span><input name="manuscript" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" /></label>
+                <button className="author-button" type="submit">Submit revision</button>
+              </form>
+            </section>
+          ) : null}
+
+          <section className="author-panel">
+            <header className="author-panel-head">
+              <div>
+                <p className="author-kicker">DISCUSSION</p>
+                <h2>Editorial thread</h2>
+              </div>
+              <span>{submission.comments.length} message{submission.comments.length === 1 ? "" : "s"}</span>
+            </header>
+            {submission.comments.length ? (
+              <div className="author-thread">
+                {submission.comments.map((comment) => (
+                  <article key={comment.id} className={comment.author.role === "AUTHOR" ? "from-author" : "from-editor"}>
+                    <header>
+                      <b>{comment.author.name}</b>
+                      <span>{formatSubmissionDate(comment.createdAt)}</span>
+                    </header>
+                    <p>{comment.body}</p>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className="author-note">No messages yet. Use this thread to ask the editorial office a question or send a revision note.</p>
+            )}
+            <form action={postSubmissionComment} className="author-form" style={{ marginTop: 18 }}>
+              <input type="hidden" name="submissionId" value={submission.id} />
+              <label className="author-field">
+                <span>Message</span>
+                <textarea name="body" rows={4} required minLength={2} placeholder="Write a message to the editorial office..." />
+              </label>
+              <button className="author-button" type="submit">Post message</button>
+            </form>
+          </section>
+
           <section className="author-panel">
             <header className="author-panel-head">
               <div>
@@ -205,6 +276,20 @@ export default async function AuthorSubmissionPage({
 
             <h3 className="author-subhead">Abstract</h3>
             <p className="author-body-copy">{submission.abstract}</p>
+
+            {latestFiles.length ? (
+              <>
+                <h3 className="author-subhead">Files</h3>
+                <ul className="author-people">
+                  {latestFiles.map((file) => (
+                    <li key={file.id}>
+                      <b><a className="author-link" href={`/api/files/${file.id}`} target="_blank" rel="noreferrer">{file.fileName}</a></b>
+                      <small>{file.kind.replaceAll("_", " ")} · {file.size ? `${Math.max(1, Math.round(file.size / 1024))} KB · ` : ""}{formatSubmissionDate(file.createdAt)}</small>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
 
             {keywords.length ? (
               <>
