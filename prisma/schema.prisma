@@ -132,8 +132,8 @@ model Publisher {
   logoUrl      String?
   websiteUrl   String?
   contactEmail String?
-  primaryColor String   @default("#151712")
-  accentColor  String   @default("#d3f36a")
+  primaryColor String   @default("#0b1f26")
+  accentColor  String   @default("#2dd4bf")
   footerText   String   @default("")
   journals     Journal[]
   createdAt    DateTime @default(now())
@@ -162,8 +162,8 @@ model Journal {
   heroKicker       String    @default("")
   heroTitle        String    @default("")
   heroSubtitle     String    @default("")
-  accentColor      String    @default("#b7fa68")
-  backgroundColor  String    @default("#111410")
+  accentColor      String    @default("#2dd4bf")
+  backgroundColor  String    @default("#0e3b4a")
   apcAmount        Int?
   apcCurrency      String    @default("USD")
   apcDescription   String    @default("")

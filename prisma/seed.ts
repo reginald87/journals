@@ -35,8 +35,8 @@ const journals: JournalSeed[] = [
     description:
       "A journal site for original scholarship across medical and health sciences. The journal's approved scope, editorial information, and publication details are managed through the publisher CMS.",
     heroTitle: "Research for<br><em>better health.</em>",
-    accentColor: "#b7fa68",
-    backgroundColor: "#19251f",
+    accentColor: "#2dd4bf",
+    backgroundColor: "#0e3b4a",
     sortOrder: 1,
   },
   {
@@ -50,8 +50,8 @@ const journals: JournalSeed[] = [
     description:
       "A journal site for scholarship across biological and life sciences. Journal-specific scope, editorial information, and publication details are managed through the publisher CMS.",
     heroTitle: "Research for<br><em>living systems.</em>",
-    accentColor: "#9fd7ff",
-    backgroundColor: "#162a33",
+    accentColor: "#2dd4bf",
+    backgroundColor: "#0e3b4a",
     sortOrder: 2,
   },
   {
@@ -65,8 +65,8 @@ const journals: JournalSeed[] = [
     description:
       "A journal site for scholarship across the physical and applied sciences. Journal-specific scope, editorial information, and publication details are managed through the publisher CMS.",
     heroTitle: "Research that<br><em>explains the world.</em>",
-    accentColor: "#d8b8dd",
-    backgroundColor: "#2a2030",
+    accentColor: "#2dd4bf",
+    backgroundColor: "#0e3b4a",
     sortOrder: 3,
   },
   {
@@ -80,8 +80,8 @@ const journals: JournalSeed[] = [
     description:
       "A journal site for scholarship on agroecology, climate, and sustainability. Journal-specific scope, editorial information, and publication details are managed through the publisher CMS.",
     heroTitle: "Research for<br><em>a resilient planet.</em>",
-    accentColor: "#9fd7ff",
-    backgroundColor: "#162a33",
+    accentColor: "#2dd4bf",
+    backgroundColor: "#0e3b4a",
     sortOrder: 4,
   },
   {
@@ -95,8 +95,8 @@ const journals: JournalSeed[] = [
     description:
       "A journal site for scholarship on applied engineering and digital innovation. Journal-specific scope, editorial information, and publication details are managed through the publisher CMS.",
     heroTitle: "Research for<br><em>what comes next.</em>",
-    accentColor: "#b7fa68",
-    backgroundColor: "#19251f",
+    accentColor: "#2dd4bf",
+    backgroundColor: "#0e3b4a",
     sortOrder: 5,
   },
   {
@@ -110,8 +110,8 @@ const journals: JournalSeed[] = [
     description:
       "A journal site for scholarship on society, economy, and development. Journal-specific scope, editorial information, and publication details are managed through the publisher CMS.",
     heroTitle: "Research for<br><em>better societies.</em>",
-    accentColor: "#d8b8dd",
-    backgroundColor: "#2a2030",
+    accentColor: "#2dd4bf",
+    backgroundColor: "#0e3b4a",
     sortOrder: 6,
   },
   {
@@ -125,8 +125,8 @@ const journals: JournalSeed[] = [
     description:
       "A journal site for scholarship across the humanities and education. Journal-specific scope, editorial information, and publication details are managed through the publisher CMS.",
     heroTitle: "Research for<br><em>culture and learning.</em>",
-    accentColor: "#9fd7ff",
-    backgroundColor: "#162a33",
+    accentColor: "#2dd4bf",
+    backgroundColor: "#0e3b4a",
     sortOrder: 7,
   },
   {
@@ -140,8 +140,8 @@ const journals: JournalSeed[] = [
     description:
       "A journal site for scholarship on governance, law, and development studies. Journal-specific scope, editorial information, and publication details are managed through the publisher CMS.",
     heroTitle: "Research for<br><em>fairer futures.</em>",
-    accentColor: "#b7fa68",
-    backgroundColor: "#19251f",
+    accentColor: "#2dd4bf",
+    backgroundColor: "#0e3b4a",
     sortOrder: 8,
   },
 ];
@@ -272,8 +272,8 @@ async function main() {
       slug: "research-journal-publications",
       description:
         "Explore a collection of scholarly journals spanning health, life sciences, engineering, society, and the humanities. Find a journal, discover its latest research, and learn how to submit.",
-      primaryColor: "#151712",
-      accentColor: "#d3f36a",
+      primaryColor: "#0b1f26",
+      accentColor: "#2dd4bf",
       footerText: "Research. Review. Publish.",
     },
   });

@@ -106,7 +106,7 @@ export default async function PublisherSettingsPage({
               id="primaryColor"
               name="primaryColor"
               defaultValue={publisher.primaryColor}
-              placeholder="#151712"
+              placeholder="#0b1f26"
             />
           </div>
           <div className="admin-field">
@@ -115,7 +115,7 @@ export default async function PublisherSettingsPage({
               id="accentColor"
               name="accentColor"
               defaultValue={publisher.accentColor}
-              placeholder="#d3f36a"
+              placeholder="#2dd4bf"
             />
           </div>
           <div className="admin-field full">

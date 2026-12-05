@@ -77,14 +77,14 @@ function emailLayout(input: {
 }) {
   return `<!doctype html>
 <html>
-  <body style="margin:0;background:#f4f4f2;color:#1a1a1a;font-family:Arial,Helvetica,sans-serif;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f2;padding:32px 16px;">
+  <body style="margin:0;background:#f6faf9;color:#0b1f26;font-family:Arial,Helvetica,sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6faf9;padding:32px 16px;">
       <tr>
         <td align="center">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;background:#ffffff;border:1px solid #e2e2de;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;background:#ffffff;border:1px solid #dce9e7;">
             <tr>
-              <td style="padding:22px 30px;border-bottom:4px solid #1a1a1a;">
-                <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#666;">
+              <td style="padding:22px 30px;border-bottom:4px solid #0b1f26;">
+                <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#5e6e73;">
                   ${escapeHtml(input.publisherName)}
                 </div>
                 <div style="font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:1.2;margin-top:6px;">
@@ -98,7 +98,7 @@ function emailLayout(input: {
               </td>
             </tr>
             <tr>
-              <td style="padding:18px 30px;border-top:1px solid #e2e2de;font-size:11px;line-height:1.6;color:#666;">
+              <td style="padding:18px 30px;border-top:1px solid #dce9e7;font-size:11px;line-height:1.6;color:#5e6e73;">
                 This message was sent by ${escapeHtml(input.journalName)} through the
                 Integris Scholarly Publications platform.
               </td>
@@ -112,14 +112,14 @@ function emailLayout(input: {
 }
 
 function actionButton(label: string, url: string) {
-  return `<p style="margin:24px 0;"><a href="${escapeHtml(url)}" style="display:inline-block;background:#1a1a1a;color:#ffffff;padding:13px 22px;text-decoration:none;font-size:13px;font-weight:bold;">${escapeHtml(label)}</a></p>`;
+  return `<p style="margin:24px 0;"><a href="${escapeHtml(url)}" style="display:inline-block;background:#0b1f26;color:#ffffff;padding:13px 22px;text-decoration:none;font-size:13px;font-weight:bold;">${escapeHtml(label)}</a></p>`;
 }
 
 function detailRows(rows: { label: string; value: string }[]) {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:18px 0;font-size:13px;line-height:1.6;border-top:1px solid #e6e6e2;">${rows
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:18px 0;font-size:13px;line-height:1.6;border-top:1px solid #dce9e7;">${rows
     .map(
       (row) =>
-        `<tr><td style="padding:8px 20px 8px 0;color:#666;white-space:nowrap;">${escapeHtml(row.label)}</td><td style="padding:8px 0;">${escapeHtml(row.value)}</td></tr>`,
+        `<tr><td style="padding:8px 20px 8px 0;color:#5e6e73;white-space:nowrap;">${escapeHtml(row.label)}</td><td style="padding:8px 0;">${escapeHtml(row.value)}</td></tr>`,
     )
     .join("")}</table>`;
 }
@@ -328,7 +328,7 @@ async function deliver(input: {
       <p style="margin:0;">${escapeHtml(input.intro)}</p>
       ${detailRows(rows)}
       ${actionButton(input.actionLabel, input.actionUrl)}
-      <p style="margin:0;color:#666;font-size:12px;">
+      <p style="margin:0;color:#5e6e73;font-size:12px;">
         You are receiving this message because you are listed as an author on this submission.
       </p>
     `,

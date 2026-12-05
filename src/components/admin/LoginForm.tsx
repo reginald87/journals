@@ -38,7 +38,7 @@ export function LoginForm({ next }: { next: string }) {
       </label>
       <p className="login-help" style={{ margin: 0, fontSize: 12 }}>
         <a href="/forgot-password">Forgot password?</a>
-        <span style={{ color: "#64705f" }}> Invited reviewer? Use this link to activate your account.</span>
+        <span style={{ color: "#5f706e" }}> Invited reviewer? Use this link to activate your account.</span>
       </p>
       <button type="submit" disabled={pending}>
         {pending ? "Signing in…" : "Sign in"}
