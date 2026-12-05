@@ -477,6 +477,101 @@ export async function notifySubmissionStatus(
   }
 }
 
+export type NotificationArticle = {
+  id: string;
+  title: string;
+  doi: string | null;
+  journal: NotificationJournal;
+  authors: { name: string; email: string | null }[];
+};
+
+export async function notifyPublishedArticle(article: NotificationArticle) {
+  const recipients = new Map<string, Recipient>();
+
+  for (const author of article.authors) {
+    const rawEmail = author.email?.trim();
+    if (!rawEmail) continue;
+    const email = rawEmail.toLowerCase();
+    recipients.set(email, {
+      email: rawEmail,
+      name: author.name || email,
+      userId: null,
+    });
+  }
+
+  const base = await journalUrl(article.journal);
+  const actionUrl = `${base}/articles/${article.id}`;
+
+  for (const recipient of recipients.values()) {
+    const subject = `Your article is published — ${article.journal.name}`;
+    const text = [
+      `Dear ${recipient.name},`,
+      "",
+      "Your article is now live on the journal site. Thank you for publishing with us.",
+      "",
+      `Article: ${article.title}`,
+      `Journal: ${article.journal.name}`,
+      article.doi ? `DOI: ${article.doi}` : "",
+      "",
+      `Read the published article: ${actionUrl}`,
+      "",
+      article.journal.publisher.name,
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    const html = emailLayout({
+      journalName: article.journal.name,
+      publisherName: article.journal.publisher.name,
+      body: `
+        <p style="margin:0 0 14px;">Dear ${escapeHtml(recipient.name)},</p>
+        <h1 style="font-family:Georgia,'Times New Roman',serif;font-size:26px;line-height:1.25;margin:0 0 14px;font-weight:normal;">
+          Your article has been published.
+        </h1>
+        <p style="margin:0;">Your article is now live on the journal site. Thank you for publishing with us.</p>
+        ${detailRows([
+          { label: "Article", value: article.title },
+          { label: "Journal", value: article.journal.name },
+          ...(article.doi ? [{ label: "DOI", value: article.doi }] : []),
+        ])}
+        ${actionButton("Read the published article", actionUrl)}
+      `,
+    });
+
+    const record = await db.notification.create({
+      data: {
+        userId: recipient.userId,
+        journalId: article.journal.id,
+        recipientEmail: recipient.email,
+        kind: "article.published",
+        subject,
+        body: text,
+      },
+    });
+
+    const result = await sendEmail({
+      to: recipient.email,
+      subject,
+      text,
+      html,
+      replyTo:
+        article.journal.contactEmail ??
+        article.journal.submissionEmail ??
+        undefined,
+    });
+
+    await db.notification.update({
+      where: { id: record.id },
+      data: {
+        provider: result.provider,
+        status: result.sent ? "SENT" : "FAILED",
+        error: result.error ?? null,
+        sentAt: result.sent ? new Date() : null,
+      },
+    });
+  }
+}
+
 export async function notifySubmissionDecision(
   submission: NotificationSubmission,
   decision: DecisionType,

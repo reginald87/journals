@@ -8,6 +8,13 @@ import {
 } from "@prisma/client";
 import { db } from "./db";
 import { requireJournalAccess, writeAudit } from "./admin";
+import { isScheduledPublication, normalizeDoi } from "./publishing";
+import { putSubmissionFile } from "./storage";
+import {
+  ARTICLE_UPLOAD_EXTENSIONS,
+  buildStorageKey,
+  isAllowedUpload,
+} from "./uploads";
 
 function text(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
@@ -88,8 +95,42 @@ function refreshJournal(slug: string) {
 async function getArticleForJournal(journalId: string, articleId: string) {
   return db.article.findFirst({
     where: { id: articleId, journalId },
-    select: { id: true, title: true, journalId: true },
+    select: {
+      id: true,
+      title: true,
+      journalId: true,
+      status: true,
+      publishedAt: true,
+    },
   });
+}
+
+async function normalizedDoiForJournal(
+  journalId: string,
+  value: string,
+  currentArticleId: string | null,
+  slug: string,
+  section: string,
+) {
+  const doi = normalizeDoi(value);
+  if (!doi) return null;
+
+  const duplicate = await db.article.findFirst({
+    where: {
+      journalId,
+      doi,
+      ...(currentArticleId ? { id: { not: currentArticleId } } : {}),
+    },
+    select: { id: true },
+  });
+
+  if (duplicate) {
+    journalBack(slug, section, {
+      error: "That DOI is already assigned to another article in this journal.",
+    });
+  }
+
+  return doi;
 }
 
 export async function createSection(formData: FormData) {
@@ -358,6 +399,58 @@ export async function deleteIssue(formData: FormData) {
   journalBack(journal.slug, "/issues", { saved: "Issue deleted." });
 }
 
+export async function assignArticleToIssue(formData: FormData) {
+  const slug = text(formData, "journalSlug");
+  const articleId = text(formData, "articleId");
+  const issueId = text(formData, "issueId");
+  const returnIssueId = text(formData, "returnIssueId");
+  const { user, journal } = await requireJournalAccess(slug);
+
+  const article = await getArticleForJournal(journal.id, articleId);
+  if (!article) {
+    journalBack(journal.slug, "/articles", { error: "Article not found." });
+  }
+
+  let issue: { id: string; title: string; year: number } | null = null;
+  if (issueId) {
+    issue = await db.issue.findFirst({
+      where: { id: issueId, journalId: journal.id },
+      select: { id: true, title: true, year: true },
+    });
+    if (!issue) {
+      journalBack(journal.slug, returnIssueId ? `/issues/${returnIssueId}` : "/articles", {
+        error: "Issue not found.",
+      });
+    }
+  }
+
+  await db.article.update({
+    where: { id: article.id },
+    data: { issueId: issue?.id ?? null },
+  });
+
+  await writeAudit({
+    journalId: journal.id,
+    actorId: user.id,
+    action: "article.issue_changed",
+    entityType: "Article",
+    entityId: article.id,
+    summary: issue
+      ? `Article assigned to issue ${issue.title || issue.year}: ${article.title}`
+      : `Article removed from issue: ${article.title}`,
+  });
+
+  refreshJournal(journal.slug);
+  if (returnIssueId) {
+    journalBack(journal.slug, `/issues/${returnIssueId}`, {
+      saved: issue ? "Article added to the issue." : "Article removed from the issue.",
+    });
+  }
+  journalBack(journal.slug, `/articles/${article.id}`, {
+    saved: issue ? "Issue assignment saved." : "Article removed from its issue.",
+  });
+}
+
 export async function createArticle(formData: FormData) {
   const slug = text(formData, "journalSlug");
   const { user, journal } = await requireJournalAccess(slug);
@@ -372,6 +465,13 @@ export async function createArticle(formData: FormData) {
   const publishedAt =
     dateValue(formData, "publishedAt") ??
     (status === ArticleStatus.PUBLISHED ? new Date() : null);
+  const doi = await normalizedDoiForJournal(
+    journal.id,
+    text(formData, "doi"),
+    null,
+    journal.slug,
+    "/articles",
+  );
 
   const article = await db.article.create({
     data: {
@@ -381,7 +481,7 @@ export async function createArticle(formData: FormData) {
       title,
       abstract: text(formData, "abstract"),
       keywords: keywordList(formData, "keywords"),
-      doi: optional(formData, "doi"),
+      doi,
       startPage: optional(formData, "startPage"),
       endPage: optional(formData, "endPage"),
       language: text(formData, "language") || "en",
@@ -427,6 +527,18 @@ export async function updateArticle(formData: FormData) {
   const publishedAt =
     dateValue(formData, "publishedAt") ??
     (status === ArticleStatus.PUBLISHED ? new Date() : null);
+  const doi = await normalizedDoiForJournal(
+    journal.id,
+    text(formData, "doi"),
+    article.id,
+    journal.slug,
+    `/articles/${article.id}`,
+  );
+  const resetPublicationNotification =
+    status !== ArticleStatus.PUBLISHED ||
+    article.status !== ArticleStatus.PUBLISHED ||
+    (isScheduledPublication(publishedAt) &&
+      !isScheduledPublication(article.publishedAt));
 
   await db.article.update({
     where: { id: article.id },
@@ -436,7 +548,7 @@ export async function updateArticle(formData: FormData) {
       title,
       abstract: text(formData, "abstract"),
       keywords: keywordList(formData, "keywords"),
-      doi: optional(formData, "doi"),
+      doi,
       startPage: optional(formData, "startPage"),
       endPage: optional(formData, "endPage"),
       language: text(formData, "language") || "en",
@@ -445,6 +557,12 @@ export async function updateArticle(formData: FormData) {
       status,
       isFeatured: flag(formData, "isFeatured"),
       publishedAt,
+      ...(resetPublicationNotification
+        ? {
+            publicationNotifiedAt: null,
+            publicationNotificationClaimedAt: null,
+          }
+        : {}),
     },
   });
 
@@ -618,6 +736,73 @@ export async function deleteArticleAuthor(formData: FormData) {
   refreshJournal(journal.slug);
   journalBack(journal.slug, `/articles/${article.id}`, {
     saved: "Author removed.",
+  });
+}
+
+export async function uploadArticleFile(formData: FormData) {
+  const slug = text(formData, "journalSlug");
+  const articleId = text(formData, "articleId");
+  const { user, journal } = await requireJournalAccess(slug);
+
+  const article = await getArticleForJournal(journal.id, articleId);
+  if (!article) {
+    journalBack(journal.slug, "/articles", { error: "Article not found." });
+  }
+
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) {
+    journalBack(journal.slug, `/articles/${article.id}`, {
+      error: "Choose a file to upload.",
+    });
+  }
+  if (file.size > 50 * 1024 * 1024) {
+    journalBack(journal.slug, `/articles/${article.id}`, {
+      error: "The file must be 50 MB or smaller.",
+    });
+  }
+  if (!isAllowedUpload(file.name, ARTICLE_UPLOAD_EXTENSIONS)) {
+    journalBack(journal.slug, `/articles/${article.id}`, {
+      error: "That file type cannot be uploaded.",
+    });
+  }
+
+  const kind = articleFileKind(formData, "kind");
+  const fileName = text(formData, "fileName") || file.name;
+  const storageKey = buildStorageKey(
+    "articles",
+    article.id,
+    kind.toLowerCase(),
+    file.name,
+  );
+
+  await putSubmissionFile(storageKey, Buffer.from(await file.arrayBuffer()), {
+    contentType: file.type || null,
+  });
+
+  const record = await db.articleFile.create({
+    data: {
+      articleId: article.id,
+      kind,
+      fileName,
+      storageKey,
+      mimeType: file.type || null,
+      size: file.size,
+      isPublic: flag(formData, "isPublic"),
+    },
+  });
+
+  await writeAudit({
+    journalId: journal.id,
+    actorId: user.id,
+    action: "article.file.uploaded",
+    entityType: "ArticleFile",
+    entityId: record.id,
+    summary: `File uploaded for ${article.title}: ${fileName}`,
+  });
+
+  refreshJournal(journal.slug);
+  journalBack(journal.slug, `/articles/${article.id}`, {
+    saved: "File uploaded.",
   });
 }
 

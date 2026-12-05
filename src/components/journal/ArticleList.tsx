@@ -1,3 +1,4 @@
+import { doiUrl } from "@/lib/publishing";
 import type { ArticleWithAuthors } from "@/lib/queries";
 import { withBase } from "@/lib/site";
 
@@ -50,7 +51,11 @@ export function ArticleList({
             <p className="article-authors">{authorLine(article)}</p>
             <div className="article-meta">
               {pageRange(article) ? <span>PP. {pageRange(article)}</span> : null}
-              {article.doi ? <span>DOI {article.doi}</span> : null}
+              {article.doi ? (
+                <a href={doiUrl(article.doi) ?? undefined} target="_blank" rel="noreferrer">
+                  DOI {article.doi}
+                </a>
+              ) : null}
               {article.pdfUrl ? (
                 <a href={article.pdfUrl} target="_blank" rel="noreferrer">
                   PDF ↗

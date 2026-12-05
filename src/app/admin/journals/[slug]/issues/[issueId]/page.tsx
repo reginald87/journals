@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireJournalAccess } from "@/lib/admin";
-import { deleteIssue, updateIssue } from "@/lib/content-actions";
+import { assignArticleToIssue, deleteIssue, updateIssue } from "@/lib/content-actions";
 import { db } from "@/lib/db";
+import { isScheduledPublication } from "@/lib/publishing";
 
 export const metadata: Metadata = {
   title: "Edit issue",
@@ -11,6 +12,18 @@ export const metadata: Metadata = {
 
 function dateInput(value: Date | null) {
   return value ? value.toISOString().slice(0, 10) : "";
+}
+
+function issueLabel(issue: {
+  title: string;
+  volume: number | null;
+  number: number | null;
+  year: number;
+}) {
+  if (issue.title) return issue.title;
+  const volume = issue.volume ? `Vol. ${issue.volume}` : null;
+  const number = issue.number ? `No. ${issue.number}` : null;
+  return [volume, number, issue.year].filter(Boolean).join(" · ");
 }
 
 export default async function EditIssuePage({
@@ -21,21 +34,39 @@ export default async function EditIssuePage({
   const query = await searchParams;
   const { journal } = await requireJournalAccess(slug);
 
-  const issue = await db.issue.findFirst({
-    where: { id: issueId, journalId: journal.id },
-    include: {
-      articles: {
-        orderBy: [{ startPage: "asc" }, { title: "asc" }],
-        select: {
-          id: true,
-          title: true,
-          status: true,
-          startPage: true,
-          endPage: true,
+  const [issue, availableArticles] = await Promise.all([
+    db.issue.findFirst({
+      where: { id: issueId, journalId: journal.id },
+      include: {
+        articles: {
+          orderBy: [{ startPage: "asc" }, { title: "asc" }],
+          select: {
+            id: true,
+            title: true,
+            status: true,
+            publishedAt: true,
+            startPage: true,
+            endPage: true,
+          },
         },
       },
-    },
-  });
+    }),
+    db.article.findMany({
+      where: {
+        journalId: journal.id,
+        OR: [{ issueId: null }, { issueId: { not: issueId } }],
+      },
+      orderBy: [{ publishedAt: "desc" }, { title: "asc" }],
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        issue: {
+          select: { title: true, volume: true, number: true, year: true },
+        },
+      },
+    }),
+  ]);
 
   if (!issue) notFound();
 
@@ -178,33 +209,50 @@ export default async function EditIssuePage({
               </tr>
             </thead>
             <tbody>
-              {issue.articles.map((article) => (
-                <tr key={article.id}>
-                  <td>
-                    <span className="admin-table-main">{article.title}</span>
-                  </td>
-                  <td>
-                    {article.startPage
-                      ? `${article.startPage}${article.endPage ? `-${article.endPage}` : ""}`
-                      : "—"}
-                  </td>
-                  <td>
-                    <span
-                      className={`admin-status${article.status === "PUBLISHED" ? " live" : ""}`}
-                    >
-                      {article.status}
-                    </span>
-                  </td>
-                  <td>
-                    <Link
-                      className="admin-link"
-                      href={`/admin/journals/${journal.slug}/articles/${article.id}`}
-                    >
-                      Edit
-                    </Link>
-                  </td>
-                </tr>
-              ))}
+              {issue.articles.map((article) => {
+                const scheduled =
+                  article.status === "PUBLISHED" &&
+                  isScheduledPublication(article.publishedAt);
+                return (
+                  <tr key={article.id}>
+                    <td>
+                      <span className="admin-table-main">{article.title}</span>
+                    </td>
+                    <td>
+                      {article.startPage
+                        ? `${article.startPage}${article.endPage ? `-${article.endPage}` : ""}`
+                        : "—"}
+                    </td>
+                    <td>
+                      <span
+                        className={`admin-status${article.status === "PUBLISHED" && !scheduled ? " live" : ""}`}
+                      >
+                        {scheduled ? "SCHEDULED" : article.status}
+                      </span>
+                    </td>
+                    <td>
+                      <Link
+                        className="admin-link"
+                        href={`/admin/journals/${journal.slug}/articles/${article.id}`}
+                      >
+                        Edit
+                      </Link>
+                      <form
+                        action={assignArticleToIssue}
+                        style={{ display: "inline", marginLeft: 12 }}
+                      >
+                        <input type="hidden" name="journalSlug" value={journal.slug} />
+                        <input type="hidden" name="articleId" value={article.id} />
+                        <input type="hidden" name="issueId" value="" />
+                        <input type="hidden" name="returnIssueId" value={issue.id} />
+                        <button className="admin-link" type="submit">
+                          Remove
+                        </button>
+                      </form>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         ) : (
@@ -213,6 +261,36 @@ export default async function EditIssuePage({
             Articles tab and assign this issue.
           </p>
         )}
+
+        <form className="admin-card" action={assignArticleToIssue}>
+          <input type="hidden" name="journalSlug" value={journal.slug} />
+          <input type="hidden" name="issueId" value={issue.id} />
+          <input type="hidden" name="returnIssueId" value={issue.id} />
+          <h2>Add an article to this issue</h2>
+          <p>
+            Move an existing article into this issue. Articles already assigned
+            here are excluded from the list.
+          </p>
+          <div className="admin-field">
+            <label htmlFor="articleId">Article</label>
+            <select id="articleId" name="articleId" required defaultValue="">
+              <option value="" disabled>
+                Select an article
+              </option>
+              {availableArticles.map((article) => (
+                <option key={article.id} value={article.id}>
+                  {article.title}
+                  {article.issue ? ` — currently ${issueLabel(article.issue)}` : ""}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="admin-form-actions">
+            <button className="admin-button" type="submit">
+              Add to issue
+            </button>
+          </div>
+        </form>
       </section>
     </>
   );

@@ -4,6 +4,7 @@ import { ArticleStatus } from "@prisma/client";
 import { requireJournalAccess } from "@/lib/admin";
 import { createArticle } from "@/lib/content-actions";
 import { db } from "@/lib/db";
+import { isScheduledPublication } from "@/lib/publishing";
 
 export const metadata: Metadata = {
   title: "Articles",
@@ -99,38 +100,43 @@ export default async function JournalArticlesPage({
               </tr>
             </thead>
             <tbody>
-              {articles.map((article) => (
-                <tr key={article.id}>
-                  <td>
-                    <span className="admin-table-main">{article.title}</span>
-                    <span className="admin-table-sub">
-                      {article.section?.name || "No section"}
-                      {article.isFeatured ? " · Featured" : ""}
-                      {article._count.files
-                        ? ` · ${article._count.files} file${article._count.files === 1 ? "" : "s"}`
-                        : ""}
-                    </span>
-                  </td>
-                  <td>{article.issue ? issueLabel(article.issue) : "Unassigned"}</td>
-                  <td>
-                    <span
-                      className={`admin-status${article.status === "PUBLISHED" ? " live" : ""}`}
-                    >
-                      {article.status}
-                    </span>
-                  </td>
-                  <td>{formatDate(article.publishedAt)}</td>
-                  <td>{article._count.authors}</td>
-                  <td>
-                    <Link
-                      className="admin-link"
-                      href={`/admin/journals/${journal.slug}/articles/${article.id}`}
-                    >
-                      Edit
-                    </Link>
-                  </td>
-                </tr>
-              ))}
+              {articles.map((article) => {
+                const scheduled =
+                  article.status === "PUBLISHED" &&
+                  isScheduledPublication(article.publishedAt);
+                return (
+                  <tr key={article.id}>
+                    <td>
+                      <span className="admin-table-main">{article.title}</span>
+                      <span className="admin-table-sub">
+                        {article.section?.name || "No section"}
+                        {article.isFeatured ? " · Featured" : ""}
+                        {article._count.files
+                          ? ` · ${article._count.files} file${article._count.files === 1 ? "" : "s"}`
+                          : ""}
+                      </span>
+                    </td>
+                    <td>{article.issue ? issueLabel(article.issue) : "Unassigned"}</td>
+                    <td>
+                      <span
+                        className={`admin-status${article.status === "PUBLISHED" && !scheduled ? " live" : ""}`}
+                      >
+                        {scheduled ? "SCHEDULED" : article.status}
+                      </span>
+                    </td>
+                    <td>{formatDate(article.publishedAt)}</td>
+                    <td>{article._count.authors}</td>
+                    <td>
+                      <Link
+                        className="admin-link"
+                        href={`/admin/journals/${journal.slug}/articles/${article.id}`}
+                      >
+                        Edit
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         ) : (

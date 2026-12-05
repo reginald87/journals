@@ -11,8 +11,10 @@ import {
   updateArticle,
   updateArticleAuthor,
   updateArticleFile,
+  uploadArticleFile,
 } from "@/lib/content-actions";
 import { db } from "@/lib/db";
+import { articleFileHref, isScheduledPublication } from "@/lib/publishing";
 
 export const metadata: Metadata = {
   title: "Edit article",
@@ -150,6 +152,12 @@ export default async function EditArticlePage({
               type="date"
               defaultValue={dateInput(article.publishedAt)}
             />
+            <span className="hint">
+              {article.status === ArticleStatus.PUBLISHED &&
+              isScheduledPublication(article.publishedAt)
+                ? "Scheduled: this article stays off the public site until this date. The release job emails its authors when it goes live."
+                : "Future dates delay public visibility and author notification until that date."}
+            </span>
           </div>
           <div className="admin-field">
             <label htmlFor="doi">DOI</label>
@@ -281,6 +289,22 @@ export default async function EditArticlePage({
                   {file.fileName}
                   <span>{file.kind} · {file.isPublic ? "Public" : "Private"}</span>
                 </summary>
+                <p>
+                  <a
+                    className="admin-link"
+                    href={articleFileHref(file)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Open file
+                  </a>
+                  {file.size ? (
+                    <span className="admin-hint">
+                      {" "}
+                      · {Math.max(1, Math.round(file.size / 1024))} KB
+                    </span>
+                  ) : null}
+                </p>
                 <form action={updateArticleFile}>
                   <input type="hidden" name="journalSlug" value={journal.slug} />
                   <input type="hidden" name="articleId" value={article.id} />
@@ -308,10 +332,28 @@ export default async function EditArticlePage({
           <p className="admin-empty">No files have been attached to this article yet.</p>
         )}
 
+        <form className="admin-card" action={uploadArticleFile}>
+          <input type="hidden" name="journalSlug" value={journal.slug} />
+          <input type="hidden" name="articleId" value={article.id} />
+          <h2>Upload file</h2>
+          <p>Upload the published PDF, full text, or supplementary material. Files are stored privately and served through the article file route.</p>
+          <div className="admin-form-grid">
+            <div className="admin-field full"><label htmlFor="upload-file">File</label><input id="upload-file" name="file" type="file" required /></div>
+            <div className="admin-field"><label htmlFor="upload-file-name">Display name</label><input id="upload-file-name" name="fileName" placeholder="Defaults to the uploaded file name" /></div>
+            <div className="admin-field"><label htmlFor="upload-kind">Kind</label>
+              <select id="upload-kind" name="kind" defaultValue={ArticleFileKind.PDF}>
+                {Object.values(ArticleFileKind).map((kind) => <option key={kind} value={kind}>{kind}</option>)}
+              </select>
+            </div>
+            <div className="admin-field"><label className="admin-checkbox"><input type="checkbox" name="isPublic" defaultChecked /><span>Publicly accessible</span></label></div>
+          </div>
+          <div className="admin-form-actions"><button className="admin-button" type="submit">Upload file</button></div>
+        </form>
+
         <form className="admin-card" action={createArticleFile}>
           <input type="hidden" name="journalSlug" value={journal.slug} />
           <input type="hidden" name="articleId" value={article.id} />
-          <h2>Add file</h2>
+          <h2>Add file by URL</h2>
           <div className="admin-form-grid">
             <div className="admin-field"><label htmlFor="file-name">File name</label><input id="file-name" name="fileName" required /></div>
             <div className="admin-field"><label htmlFor="file-kind">Kind</label>
@@ -323,7 +365,7 @@ export default async function EditArticlePage({
             <div className="admin-field"><label htmlFor="file-mime">MIME type</label><input id="file-mime" name="mimeType" placeholder="application/pdf" /></div>
             <div className="admin-field"><label className="admin-checkbox"><input type="checkbox" name="isPublic" defaultChecked /><span>Publicly accessible</span></label></div>
           </div>
-          <div className="admin-form-actions"><button className="admin-button" type="submit">Add file</button></div>
+          <div className="admin-form-actions"><button className="admin-button" type="submit">Add file URL</button></div>
         </form>
       </section>
     </>

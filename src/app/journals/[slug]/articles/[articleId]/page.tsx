@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getJournalContext } from "@/lib/journal-context";
+import { articleFileHref, doiUrl } from "@/lib/publishing";
 import { getArticle } from "@/lib/queries";
 import { withBase } from "@/lib/site";
 
@@ -27,6 +28,8 @@ export default async function ArticlePage({
   const publishedDate = article.publishedAt
     ? new Intl.DateTimeFormat("en", { dateStyle: "long" }).format(article.publishedAt)
     : null;
+  const pdfFile = article.files.find((file) => file.kind === "PDF");
+  const pdfHref = article.pdfUrl ?? (pdfFile ? articleFileHref(pdfFile) : null);
 
   return (
     <main className="container article-page">
@@ -54,7 +57,13 @@ export default async function ArticlePage({
             : "Author names to be added by the editor"}
         </p>
         <div className="article-submeta">
-          {article.doi ? <span>DOI {article.doi}</span> : <span>DOI to be assigned</span>}
+          {article.doi ? (
+            <a href={doiUrl(article.doi) ?? undefined} target="_blank" rel="noreferrer">
+              DOI {article.doi}
+            </a>
+          ) : (
+            <span>DOI to be assigned</span>
+          )}
           {article.issue ? (
             <span>
               {article.issue.year}
@@ -115,7 +124,7 @@ export default async function ArticlePage({
               <h2>Full text</h2>
               {article.files.map((file) => (
                 <p key={file.id}>
-                  <a className="arrow-link" href={file.storageKey} target="_blank" rel="noreferrer">
+                  <a className="arrow-link" href={articleFileHref(file)} target="_blank" rel="noreferrer">
                     {file.fileName} <span>↗</span>
                   </a>
                 </p>
@@ -147,8 +156,8 @@ export default async function ArticlePage({
             </dl>
           </div>
 
-          {article.pdfUrl ? (
-            <a className="article-download" href={article.pdfUrl} target="_blank" rel="noreferrer">
+          {pdfHref ? (
+            <a className="article-download" href={pdfHref} target="_blank" rel="noreferrer">
               Download PDF ↗
             </a>
           ) : (

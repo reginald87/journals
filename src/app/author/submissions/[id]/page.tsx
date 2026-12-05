@@ -4,6 +4,7 @@ import { requireAccount } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
 import { providerLabel } from "@/lib/payments";
+import { isPubliclyVisible } from "@/lib/publishing";
 import { getPublisherUrl } from "@/lib/site";
 import {
   formatSubmissionDate,
@@ -92,8 +93,13 @@ export default async function AuthorSubmissionPage({
   const publisherUrl = await getPublisherUrl();
   const base = publicBase(publisherUrl);
   const journalUrl = `${base}/journals/${submission.journal.slug}`;
+  const articleScheduled =
+    submission.article?.status === "PUBLISHED" &&
+    !isPubliclyVisible(submission.article.publishedAt);
   const article =
-    submission.article?.status === "PUBLISHED" ? submission.article : null;
+    submission.article?.status === "PUBLISHED" && !articleScheduled
+      ? submission.article
+      : null;
   const keywords = parseKeywords(submission.keywords);
   const latestDecision = submission.decisions[0];
   const paid = submission.payments.find((payment) => payment.status === "PAID");
@@ -132,6 +138,12 @@ export default async function AuthorSubmissionPage({
           {query.error}
         </div>
       ) : null}
+      {articleScheduled && submission.article?.publishedAt ? (
+        <div className="author-flash success" role="status">
+          Your article is scheduled for publication on{" "}
+          {formatSubmissionDate(submission.article.publishedAt)}.
+        </div>
+      ) : null}
 
       <header className="author-detail-head">
         <div className="author-submission-meta">
@@ -139,7 +151,7 @@ export default async function AuthorSubmissionPage({
           <span
             className={`author-status ${submissionStatusTone(submission.status)}`}
           >
-            {submissionStatusLabel(submission.status)}
+            {articleScheduled ? "Scheduled" : submissionStatusLabel(submission.status)}
           </span>
         </div>
         <h1>{submission.title}</h1>
@@ -148,7 +160,9 @@ export default async function AuthorSubmissionPage({
           {submission.section ? ` · ${submission.section.name}` : ""}
         </p>
         <p className="author-status-copy">
-          {submissionStatusDescription(submission.status)}
+          {articleScheduled
+            ? "The article has been accepted and is waiting for its scheduled release. You will receive an email when it goes live."
+            : submissionStatusDescription(submission.status)}
         </p>
         <div className="author-detail-actions">
           <a className="author-button" href={journalUrl} target="_blank" rel="noreferrer">
@@ -452,7 +466,11 @@ export default async function AuthorSubmissionPage({
                 <li>
                   <span className="author-timeline-dot" />
                   <div>
-                    <b>{submissionStatusLabel(submission.status)}</b>
+                    <b>
+                      {articleScheduled
+                        ? "Scheduled for publication"
+                        : submissionStatusLabel(submission.status)}
+                    </b>
                     <span>
                       {formatSubmissionDate(
                         submission.submittedAt ?? submission.createdAt,

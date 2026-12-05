@@ -2,13 +2,22 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import type { DecisionType, ReviewRecommendation, SubmissionStatus } from "@prisma/client";
+import type {
+  ArticleStatus,
+  DecisionType,
+  ReviewRecommendation,
+  SubmissionFileKind,
+  SubmissionStatus,
+} from "@prisma/client";
 import { canManageSubmission, requireJournalAccess, requireSubmissionAccess, requireSubmissionManagerAccess, writeAudit } from "./admin";
 import { normalizeEmail, requireUser } from "./auth";
 import { db } from "./db";
 import { notifySubmissionDecision, notifySubmissionStatus } from "./notifications";
 import { sendEmail } from "./email";
+import { isScheduledPublication, normalizeDoi } from "./publishing";
+import { putSubmissionFile } from "./storage";
 import { SUBMISSION_STATUSES } from "./submission-status";
+import { PRODUCTION_UPLOAD_EXTENSIONS, buildStorageKey, isAllowedUpload } from "./uploads";
 
 const DECISIONS: DecisionType[] = [
   "ACCEPT",
@@ -19,8 +28,48 @@ const DECISIONS: DecisionType[] = [
 
 const RECOMMENDATIONS: ReviewRecommendation[] = ["ACCEPT", "REVISE", "DECLINE"];
 
+const ACCEPTED_SUBMISSION_STATUSES: SubmissionStatus[] = [
+  "COPYEDITING",
+  "PRODUCTION",
+  "PUBLISHED",
+];
+
+const PRODUCTION_ARTICLE_STATUSES: ArticleStatus[] = [
+  "COPYEDITING",
+  "PRODUCTION",
+];
+
+const PRODUCTION_FILE_KINDS: SubmissionFileKind[] = [
+  "COPYEDIT",
+  "PRODUCTION",
+  "SUPPLEMENTARY",
+  "OTHER",
+];
+
 function text(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
+}
+
+function optional(formData: FormData, key: string) {
+  const value = text(formData, key);
+  return value || null;
+}
+
+function dateTimeValue(formData: FormData, key: string) {
+  const value = text(formData, key);
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function productionArticleStatus(formData: FormData, fallback: ArticleStatus) {
+  const value = text(formData, "articleStatus") as ArticleStatus;
+  return PRODUCTION_ARTICLE_STATUSES.includes(value) ? value : fallback;
+}
+
+function productionFileKind(formData: FormData) {
+  const value = text(formData, "kind") as SubmissionFileKind;
+  return PRODUCTION_FILE_KINDS.includes(value) ? value : "PRODUCTION";
 }
 
 function back(
@@ -48,6 +97,34 @@ async function loadSubmission(journalId: string, submissionId: string) {
       article: true,
     },
   });
+}
+
+async function normalizedDoiForSubmission(
+  journalId: string,
+  value: string,
+  currentArticleId: string | null,
+  slug: string,
+  submissionId: string,
+) {
+  const doi = normalizeDoi(value);
+  if (!doi) return null;
+
+  const duplicate = await db.article.findFirst({
+    where: {
+      journalId,
+      doi,
+      ...(currentArticleId ? { id: { not: currentArticleId } } : {}),
+    },
+    select: { id: true },
+  });
+
+  if (duplicate) {
+    back(slug, `/submissions/${submissionId}`, {
+      error: "That DOI is already assigned to another article in this journal.",
+    });
+  }
+
+  return doi;
 }
 
 export async function updateSubmissionStatus(formData: FormData) {
@@ -195,6 +272,206 @@ export async function recordSubmissionDecision(formData: FormData) {
   });
 }
 
+export async function saveSubmissionProduction(formData: FormData) {
+  const slug = text(formData, "journalSlug");
+  const submissionId = text(formData, "submissionId");
+  const { user, journal } = await requireSubmissionManagerAccess(slug, submissionId);
+
+  const submission = await loadSubmission(journal.id, submissionId);
+  if (!submission) {
+    back(journal.slug, "/submissions", { error: "Submission not found." });
+  }
+
+  if (!ACCEPTED_SUBMISSION_STATUSES.includes(submission.status)) {
+    back(journal.slug, `/submissions/${submissionId}`, {
+      error: "Accept the manuscript before creating its production record.",
+    });
+  }
+
+  const issueId = optional(formData, "issueId");
+  const sectionId = optional(formData, "sectionId");
+  const issue = issueId
+    ? await db.issue.findFirst({
+        where: { id: issueId, journalId: journal.id },
+        select: { id: true },
+      })
+    : null;
+
+  if (issueId && !issue) {
+    back(journal.slug, `/submissions/${submissionId}`, {
+      error: "Select a valid issue for this journal.",
+    });
+  }
+
+  if (sectionId) {
+    const section = await db.section.findFirst({
+      where: { id: sectionId, journalId: journal.id },
+      select: { id: true },
+    });
+    if (!section) {
+      back(journal.slug, `/submissions/${submissionId}`, {
+        error: "Select a valid section for this journal.",
+      });
+    }
+  }
+
+  const articleStatus =
+    submission.status === "PUBLISHED"
+      ? "PUBLISHED"
+      : productionArticleStatus(formData, "PRODUCTION");
+  const doi = await normalizedDoiForSubmission(
+    journal.id,
+    text(formData, "doi"),
+    submission.article?.id ?? null,
+    journal.slug,
+    submission.id,
+  );
+  const metadata = {
+    issueId: issue?.id ?? null,
+    sectionId: sectionId ?? submission.sectionId,
+    doi,
+    startPage: optional(formData, "startPage"),
+    endPage: optional(formData, "endPage"),
+    license: optional(formData, "license"),
+    status: articleStatus,
+  };
+
+  let articleId = submission.article?.id;
+  if (articleId) {
+    await db.article.update({ where: { id: articleId }, data: metadata });
+  } else {
+    const article = await db.article.create({
+      data: {
+        ...metadata,
+        journalId: journal.id,
+        submissionId: submission.id,
+        title: submission.title,
+        abstract: submission.abstract,
+        keywords: submission.keywords,
+        language: submission.language,
+        publishedAt:
+          articleStatus === "PUBLISHED" ? new Date() : null,
+        publicationNotifiedAt:
+          articleStatus === "PUBLISHED" ? new Date() : null,
+        authors: {
+          create: submission.authors.map((author) => ({
+            name: author.name,
+            email: author.email || null,
+            affiliation: author.affiliation,
+            orcid: author.orcid,
+            isCorresponding: author.isCorresponding,
+            sortOrder: author.sortOrder,
+          })),
+        },
+      },
+    });
+    articleId = article.id;
+  }
+
+  const nextSubmissionStatus: SubmissionStatus =
+    articleStatus === "COPYEDITING" ? "COPYEDITING" : "PRODUCTION";
+  const statusChanged =
+    submission.status !== "PUBLISHED" &&
+    submission.status !== nextSubmissionStatus;
+
+  if (statusChanged) {
+    await db.submission.update({
+      where: { id: submission.id },
+      data: { status: nextSubmissionStatus },
+    });
+    try {
+      await notifySubmissionStatus(submission, nextSubmissionStatus);
+    } catch (error) {
+      console.error("Could not send the production status email.", error);
+    }
+  }
+
+  await writeAudit({
+    journalId: journal.id,
+    actorId: user.id,
+    action: "submission.production_saved",
+    entityType: "Submission",
+    entityId: submission.id,
+    summary: `Production record saved: ${submission.referenceCode}`,
+  });
+
+  refreshJournal(journal.slug);
+  back(journal.slug, `/submissions/${submission.id}`, {
+    saved: "Production record saved.",
+  });
+}
+
+export async function uploadProductionFile(formData: FormData) {
+  const slug = text(formData, "journalSlug");
+  const submissionId = text(formData, "submissionId");
+  const { user, journal } = await requireSubmissionAccess(slug, submissionId);
+
+  const submission = await loadSubmission(journal.id, submissionId);
+  if (!submission) {
+    back(journal.slug, "/submissions", { error: "Submission not found." });
+  }
+
+  if (!ACCEPTED_SUBMISSION_STATUSES.includes(submission.status)) {
+    back(journal.slug, `/submissions/${submissionId}`, {
+      error: "Production files can be uploaded after the manuscript is accepted.",
+    });
+  }
+
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) {
+    back(journal.slug, `/submissions/${submissionId}`, {
+      error: "Choose a file to upload.",
+    });
+  }
+  if (file.size > 50 * 1024 * 1024) {
+    back(journal.slug, `/submissions/${submissionId}`, {
+      error: "The file must be 50 MB or smaller.",
+    });
+  }
+  if (!isAllowedUpload(file.name, PRODUCTION_UPLOAD_EXTENSIONS)) {
+    back(journal.slug, `/submissions/${submissionId}`, {
+      error: "That file type cannot be uploaded.",
+    });
+  }
+
+  const kind = productionFileKind(formData);
+  const storageKey = buildStorageKey(
+    "submissions",
+    submission.id,
+    "production",
+    file.name,
+  );
+  await putSubmissionFile(storageKey, Buffer.from(await file.arrayBuffer()), {
+    contentType: file.type || null,
+  });
+
+  const record = await db.submissionFile.create({
+    data: {
+      submissionId: submission.id,
+      kind,
+      fileName: file.name,
+      storageKey,
+      mimeType: file.type || null,
+      size: file.size,
+      uploadedById: user.id,
+    },
+  });
+
+  await writeAudit({
+    journalId: journal.id,
+    actorId: user.id,
+    action: "submission.production_file_uploaded",
+    entityType: "SubmissionFile",
+    entityId: record.id,
+    summary: `Production file uploaded for ${submission.referenceCode}: ${file.name}`,
+  });
+
+  refreshJournal(journal.slug);
+  back(journal.slug, `/submissions/${submission.id}`, {
+    saved: "Production file uploaded.",
+  });
+}
+
 export async function publishSubmission(formData: FormData) {
   const slug = text(formData, "journalSlug");
   const submissionId = text(formData, "submissionId");
@@ -216,6 +493,12 @@ export async function publishSubmission(formData: FormData) {
     });
   }
 
+  const publishedAt =
+    dateTimeValue(formData, "publishedAt") ??
+    submission.article?.publishedAt ??
+    new Date();
+  const scheduled = isScheduledPublication(publishedAt);
+
   let articleId = submission.article?.id;
 
   if (articleId) {
@@ -223,7 +506,9 @@ export async function publishSubmission(formData: FormData) {
       where: { id: articleId },
       data: {
         status: "PUBLISHED",
-        publishedAt: submission.article?.publishedAt ?? new Date(),
+        publishedAt,
+        publicationNotifiedAt: scheduled ? null : new Date(),
+        publicationNotificationClaimedAt: null,
       },
     });
   } else {
@@ -237,7 +522,8 @@ export async function publishSubmission(formData: FormData) {
         keywords: submission.keywords,
         language: submission.language,
         status: "PUBLISHED",
-        publishedAt: new Date(),
+        publishedAt,
+        publicationNotifiedAt: scheduled ? null : new Date(),
         authors: {
           create: submission.authors.map((author) => ({
             name: author.name,
@@ -258,24 +544,30 @@ export async function publishSubmission(formData: FormData) {
     data: { status: "PUBLISHED" },
   });
 
-  try {
-    await notifySubmissionStatus(submission, "PUBLISHED", { articleId });
-  } catch (error) {
-    console.error("Could not send the publication email.", error);
+  if (!scheduled) {
+    try {
+      await notifySubmissionStatus(submission, "PUBLISHED", { articleId });
+    } catch (error) {
+      console.error("Could not send the publication email.", error);
+    }
   }
 
   await writeAudit({
     journalId: journal.id,
     actorId: user.id,
-    action: "submission.published",
+    action: scheduled ? "submission.publication_scheduled" : "submission.published",
     entityType: "Submission",
     entityId: submission.id,
-    summary: `Submission published: ${submission.referenceCode}`,
+    summary: scheduled
+      ? `Publication scheduled for ${publishedAt.toISOString()}: ${submission.referenceCode}`
+      : `Submission published: ${submission.referenceCode}`,
   });
 
   refreshJournal(journal.slug);
   back(journal.slug, `/submissions/${submission.id}`, {
-    saved: "Article published and authors notified with the article link.",
+    saved: scheduled
+      ? "Publication scheduled. The article will become public at the selected time and authors will be notified by the release job."
+      : "Article published and authors notified with the article link.",
   });
 }
 export async function startReviewRound(formData: FormData) {

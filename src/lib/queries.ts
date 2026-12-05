@@ -8,6 +8,7 @@ export const getPublisher = cache(async () => {
 });
 
 export const getPublishedJournals = cache(async () => {
+  const now = new Date();
   return db.journal.findMany({
     where: { isPublished: true },
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
@@ -28,7 +29,12 @@ export const getPublishedJournals = cache(async () => {
       _count: {
         select: {
           issues: true,
-          articles: { where: { status: "PUBLISHED" } },
+          articles: {
+            where: {
+              status: "PUBLISHED",
+              OR: [{ publishedAt: null }, { publishedAt: { lte: now } }],
+            },
+          },
         },
       },
     },
@@ -36,10 +42,12 @@ export const getPublishedJournals = cache(async () => {
 });
 
 export const getLatestArticles = cache(async (limit = 6) => {
+  const now = new Date();
   return db.article.findMany({
     where: {
       status: "PUBLISHED",
       journal: { isPublished: true },
+      OR: [{ publishedAt: null }, { publishedAt: { lte: now } }],
     },
     orderBy: [
       { isFeatured: "desc" },
@@ -111,12 +119,16 @@ export const getEditorialTeam = cache(async (journalId: string) => {
 });
 
 export const getCurrentIssue = cache(async (journalId: string) => {
+  const now = new Date();
   return db.issue.findFirst({
-    where: { journalId, publishedAt: { not: null } },
+    where: { journalId, publishedAt: { not: null, lte: now } },
     orderBy: [{ isCurrent: "desc" }, { year: "desc" }, { volume: "desc" }, { number: "desc" }],
     include: {
       articles: {
-        where: { status: "PUBLISHED" },
+        where: {
+          status: "PUBLISHED",
+          OR: [{ publishedAt: null }, { publishedAt: { lte: now } }],
+        },
         orderBy: [{ startPage: "asc" }, { title: "asc" }],
         include: {
           authors: { orderBy: { sortOrder: "asc" } },
@@ -128,11 +140,15 @@ export const getCurrentIssue = cache(async (journalId: string) => {
 });
 
 export const getIssue = cache(async (journalId: string, issueId: string) => {
+  const now = new Date();
   return db.issue.findFirst({
-    where: { id: issueId, journalId, publishedAt: { not: null } },
+    where: { id: issueId, journalId, publishedAt: { not: null, lte: now } },
     include: {
       articles: {
-        where: { status: "PUBLISHED" },
+        where: {
+          status: "PUBLISHED",
+          OR: [{ publishedAt: null }, { publishedAt: { lte: now } }],
+        },
         orderBy: [{ startPage: "asc" }, { title: "asc" }],
         include: {
           authors: { orderBy: { sortOrder: "asc" } },
@@ -144,13 +160,19 @@ export const getIssue = cache(async (journalId: string, issueId: string) => {
 });
 
 export const getIssueList = cache(async (journalId: string) => {
+  const now = new Date();
   return db.issue.findMany({
-    where: { journalId, publishedAt: { not: null } },
+    where: { journalId, publishedAt: { not: null, lte: now } },
     orderBy: [{ year: "desc" }, { volume: "desc" }, { number: "desc" }],
     include: {
       _count: {
         select: {
-          articles: { where: { status: "PUBLISHED" } },
+          articles: {
+            where: {
+              status: "PUBLISHED",
+              OR: [{ publishedAt: null }, { publishedAt: { lte: now } }],
+            },
+          },
         },
       },
     },
@@ -158,8 +180,14 @@ export const getIssueList = cache(async (journalId: string) => {
 });
 
 export const getArticle = cache(async (journalId: string, articleId: string) => {
+  const now = new Date();
   return db.article.findFirst({
-    where: { id: articleId, journalId, status: "PUBLISHED" },
+    where: {
+      id: articleId,
+      journalId,
+      status: "PUBLISHED",
+      OR: [{ publishedAt: null }, { publishedAt: { lte: now } }],
+    },
     include: {
       journal: true,
       issue: true,

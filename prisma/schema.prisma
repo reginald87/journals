@@ -313,6 +313,8 @@ model Article {
   isFeatured    Boolean       @default(false)
   submittedAt   DateTime      @default(now())
   publishedAt   DateTime?
+  publicationNotifiedAt            DateTime?
+  publicationNotificationClaimedAt DateTime?
   authors       ArticleAuthor[]
   files         ArticleFile[]
   createdAt     DateTime      @default(now())
@@ -320,6 +322,7 @@ model Article {
 
   @@index([journalId, status])
   @@index([issueId, status])
+  @@index([status, publishedAt, publicationNotifiedAt])
 }
 
 model ArticleAuthor {

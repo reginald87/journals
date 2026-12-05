@@ -5,6 +5,7 @@ import { requireSubmissionAccess } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
 import { providerLabel } from "@/lib/payments";
+import { isScheduledPublication } from "@/lib/publishing";
 import {
   assignReviewer,
   assignSubmissionEditor,
@@ -12,8 +13,10 @@ import {
   publishSubmission,
   recordReview,
   recordSubmissionDecision,
+  saveSubmissionProduction,
   startReviewRound,
   updateSubmissionStatus,
+  uploadProductionFile,
 } from "@/lib/submission-actions";
 import {
   SUBMISSION_STATUSES,
@@ -32,6 +35,31 @@ const DECISIONS = [
   ["SEND_FOR_REVIEW", "Send for review"],
 ] as const;
 
+const PRODUCTION_FILE_KINDS = [
+  ["COPYEDIT", "Copyedit"],
+  ["PRODUCTION", "Production"],
+  ["SUPPLEMENTARY", "Supplementary"],
+  ["OTHER", "Other"],
+] as const;
+
+function dateTimeInput(value: Date | null) {
+  if (!value) return "";
+  const local = new Date(value.getTime() - value.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+}
+
+function issueLabel(issue: {
+  title: string;
+  volume: number | null;
+  number: number | null;
+  year: number;
+}) {
+  if (issue.title) return issue.title;
+  const volume = issue.volume ? `Vol. ${issue.volume}` : null;
+  const number = issue.number ? `No. ${issue.number}` : null;
+  return [volume, number, issue.year].filter(Boolean).join(" · ");
+}
+
 function parseKeywords(value: string) {
   try {
     const parsed = JSON.parse(value);
@@ -49,7 +77,7 @@ export default async function AdminSubmissionPage({
   const query = await searchParams;
   const { journal } = await requireSubmissionAccess(slug, id);
 
-  const [submission, editors] = await Promise.all([
+  const [submission, editors, issues, sections] = await Promise.all([
     db.submission.findFirst({
       where: { id, journalId: journal.id },
       include: {
@@ -94,6 +122,16 @@ export default async function AdminSubmissionPage({
       select: { id: true, name: true, email: true, role: true },
       orderBy: { name: "asc" },
     }),
+    db.issue.findMany({
+      where: { journalId: journal.id },
+      orderBy: [{ year: "desc" }, { volume: "desc" }, { number: "desc" }],
+      select: { id: true, title: true, volume: true, number: true, year: true },
+    }),
+    db.section.findMany({
+      where: { journalId: journal.id },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true },
+    }),
   ]);
 
   if (!submission) notFound();
@@ -102,6 +140,7 @@ export default async function AdminSubmissionPage({
   const paid = submission.payments.find((payment) => payment.status === "PAID");
   const unpaidFee =
     Boolean(journal.apcAmount) && !paid && submission.status !== "DECLINED";
+  const scheduled = isScheduledPublication(submission.article?.publishedAt);
 
   return (
     <>
@@ -217,6 +256,25 @@ export default async function AdminSubmissionPage({
             ) : (
               <p className="admin-empty">No files have been uploaded.</p>
             )}
+            <form action={uploadProductionFile} className="admin-form-grid" style={{ marginTop: 16 }}>
+              <input type="hidden" name="journalSlug" value={journal.slug} />
+              <input type="hidden" name="submissionId" value={submission.id} />
+              <div className="admin-field full">
+                <label>Production file</label>
+                <input name="file" type="file" required />
+              </div>
+              <div className="admin-field">
+                <label>File kind</label>
+                <select name="kind" defaultValue="PRODUCTION">
+                  {PRODUCTION_FILE_KINDS.map(([value, label]) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="admin-form-actions">
+                <button className="admin-button secondary" type="submit">Upload production file</button>
+              </div>
+            </form>
           </section>
 
           <section className="admin-section">
@@ -486,23 +544,100 @@ export default async function AdminSubmissionPage({
             )}
           </section>
 
+          <form className="admin-card" action={saveSubmissionProduction}>
+            <input type="hidden" name="journalSlug" value={journal.slug} />
+            <input type="hidden" name="submissionId" value={submission.id} />
+            <h2>Production record</h2>
+            <p>
+              Create or update the article metadata, assign an issue, and record
+              the DOI and page range before publication.
+            </p>
+            <div className="admin-field">
+              <label htmlFor="articleStatus">Production stage</label>
+              <select
+                id="articleStatus"
+                name="articleStatus"
+                defaultValue={submission.status === "COPYEDITING" ? "COPYEDITING" : "PRODUCTION"}
+              >
+                <option value="COPYEDITING">Copyediting</option>
+                <option value="PRODUCTION">Production</option>
+              </select>
+            </div>
+            <div className="admin-field">
+              <label htmlFor="issueId">Issue</label>
+              <select id="issueId" name="issueId" defaultValue={submission.article?.issueId ?? ""}>
+                <option value="">Unassigned</option>
+                {issues.map((issue) => (
+                  <option key={issue.id} value={issue.id}>{issueLabel(issue)}</option>
+                ))}
+              </select>
+            </div>
+            <div className="admin-field">
+              <label htmlFor="sectionId">Section</label>
+              <select
+                id="sectionId"
+                name="sectionId"
+                defaultValue={submission.article?.sectionId ?? submission.sectionId ?? ""}
+              >
+                <option value="">Unassigned</option>
+                {sections.map((section) => (
+                  <option key={section.id} value={section.id}>{section.name}</option>
+                ))}
+              </select>
+            </div>
+            <div className="admin-field">
+              <label htmlFor="doi">DOI</label>
+              <input id="doi" name="doi" defaultValue={submission.article?.doi ?? ""} placeholder="10.5555/..." />
+            </div>
+            <div className="admin-field">
+              <label htmlFor="startPage">Start page</label>
+              <input id="startPage" name="startPage" defaultValue={submission.article?.startPage ?? ""} />
+            </div>
+            <div className="admin-field">
+              <label htmlFor="endPage">End page</label>
+              <input id="endPage" name="endPage" defaultValue={submission.article?.endPage ?? ""} />
+            </div>
+            <div className="admin-field">
+              <label htmlFor="license">License</label>
+              <input id="license" name="license" defaultValue={submission.article?.license ?? ""} placeholder="CC BY 4.0" />
+            </div>
+            <div className="admin-form-actions">
+              <button className="admin-button secondary" type="submit">Save production record</button>
+            </div>
+          </form>
+
           <section className="admin-card">
             <h2>Publish</h2>
             <p>
-              Publishing creates or updates the public article record and emails
-              the article link to every author.
+              Publishing creates or updates the public article record. Leave the
+              date blank to publish now, or choose a future date to schedule it.
             </p>
             {unpaidFee ? (
               <p className="admin-note">
                 The article processing charge has not been recorded as paid.
               </p>
             ) : null}
+            {scheduled && submission.article ? (
+              <p className="admin-note">
+                Scheduled for {formatSubmissionDate(submission.article.publishedAt)}. It is not publicly visible yet; authors will be emailed by the release job when it goes live.
+              </p>
+            ) : null}
             <form action={publishSubmission}>
               <input type="hidden" name="journalSlug" value={journal.slug} />
               <input type="hidden" name="submissionId" value={submission.id} />
+              <div className="admin-field">
+                <label htmlFor="publishedAt">Publication date and time</label>
+                <input
+                  id="publishedAt"
+                  name="publishedAt"
+                  type="datetime-local"
+                  defaultValue={dateTimeInput(submission.article?.publishedAt ?? null)}
+                />
+                <span className="hint">Future dates schedule public release. The release job emails authors when the article goes live.</span>
+              </div>
               <div className="admin-form-actions">
                 <button className="admin-button" type="submit">
-                  {submission.article ? "Update published article" : "Publish article"}
+                  {submission.article ? "Update publication" : "Publish or schedule"}
                 </button>
               </div>
             </form>

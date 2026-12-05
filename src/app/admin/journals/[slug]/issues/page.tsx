@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireJournalAccess } from "@/lib/admin";
 import { createIssue } from "@/lib/content-actions";
 import { db } from "@/lib/db";
+import { isScheduledPublication } from "@/lib/publishing";
 
 export const metadata: Metadata = {
   title: "Issues",
@@ -89,42 +90,47 @@ export default async function JournalIssuesPage({
               </tr>
             </thead>
             <tbody>
-              {issues.map((issue) => (
-                <tr key={issue.id}>
-                  <td>
-                    <span className="admin-table-main">
-                      {issueLabel(issue)}
-                    </span>
-                    <span className="admin-table-sub">
-                      {issue.volume ? `Vol. ${issue.volume}` : "No volume"}
-                      {issue.number ? ` · No. ${issue.number}` : ""}
-                      {issue.slug ? ` · /${issue.slug}` : ""}
-                    </span>
-                  </td>
-                  <td>{issue.year}</td>
-                  <td>{issue._count.articles}</td>
-                  <td>{formatDate(issue.publishedAt)}</td>
-                  <td>
-                    <span
-                      className={`admin-status${issue.publishedAt ? " live" : ""}`}
-                    >
-                      {issue.isCurrent
-                        ? "Current"
-                        : issue.publishedAt
-                          ? "Published"
-                          : "Draft"}
-                    </span>
-                  </td>
-                  <td>
-                    <Link
-                      className="admin-link"
-                      href={`/admin/journals/${journal.slug}/issues/${issue.id}`}
-                    >
-                      Edit
-                    </Link>
-                  </td>
-                </tr>
-              ))}
+              {issues.map((issue) => {
+                const scheduled = isScheduledPublication(issue.publishedAt);
+                return (
+                  <tr key={issue.id}>
+                    <td>
+                      <span className="admin-table-main">
+                        {issueLabel(issue)}
+                      </span>
+                      <span className="admin-table-sub">
+                        {issue.volume ? `Vol. ${issue.volume}` : "No volume"}
+                        {issue.number ? ` · No. ${issue.number}` : ""}
+                        {issue.slug ? ` · /${issue.slug}` : ""}
+                      </span>
+                    </td>
+                    <td>{issue.year}</td>
+                    <td>{issue._count.articles}</td>
+                    <td>{formatDate(issue.publishedAt)}</td>
+                    <td>
+                      <span
+                        className={`admin-status${issue.publishedAt && !scheduled ? " live" : ""}`}
+                      >
+                        {scheduled
+                          ? "Scheduled"
+                          : issue.isCurrent
+                            ? "Current"
+                            : issue.publishedAt
+                              ? "Published"
+                              : "Draft"}
+                      </span>
+                    </td>
+                    <td>
+                      <Link
+                        className="admin-link"
+                        href={`/admin/journals/${journal.slug}/issues/${issue.id}`}
+                      >
+                        Edit
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         ) : (
