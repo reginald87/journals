@@ -22,10 +22,10 @@ export default async function AuthorLayout({ children }: LayoutProps<"/author">)
       <header className="author-topbar">
         <div className="author-container author-topbar-inner">
           <Link className="author-brand" href="/author">
-            <span className="author-seal">R</span>
+            <span className="author-seal">I</span>
             <span>
               <b>Author dashboard</b>
-              <small>RESEARCH JOURNAL PUBLICATIONS</small>
+              <small>INTEGRIS SCHOLARLY PUBLICATIONS</small>
             </span>
           </Link>
           <div className="author-account">
@@ -45,7 +45,7 @@ export default async function AuthorLayout({ children }: LayoutProps<"/author">)
       <main className="author-main">{children}</main>
       <footer className="author-footer">
         <div className="author-container">
-          <span>© {new Date().getFullYear()} Research Journal Publications</span>
+          <span>© {new Date().getFullYear()} Integris Scholarly Publications</span>
           <span>Author correspondence is managed by each journal.</span>
         </div>
       </footer>

@@ -21,9 +21,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
     <main className="login-shell">
       <section className="login-brand">
         <Link href="/" className="login-brandmark">
-          <span className="login-seal">R</span>
+          <span className="login-seal">I</span>
           <span>
-            <b>Research Journal Publications</b>
+            <b>Integris Scholarly Publications</b>
             <small>PUBLISHING PLATFORM</small>
           </span>
         </Link>

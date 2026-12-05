@@ -73,7 +73,7 @@ export async function GET() {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
-    <title>Research Journal Publications</title>
+    <title>Integris Scholarly Publications</title>
     <link>${escapeXml(baseUrl.origin)}</link>
     <description>Latest published research from the journal network.</description>
     <lastBuildDate>${now.toUTCString()}</lastBuildDate>

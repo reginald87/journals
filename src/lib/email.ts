@@ -51,7 +51,7 @@ export function emailFrom() {
   return (
     process.env.SMTP_FROM ??
     process.env.EMAIL_FROM ??
-    "Research Journal Publications <no-reply@researchjournals.local>"
+    "Integris Scholarly Publications <no-reply@integris-scholarly.local>"
   );
 }
 

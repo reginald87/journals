@@ -16,8 +16,8 @@ export default async function ReviewerLayout({ children }: { children: React.Rea
   return (
     <div className="reviewer-shell">
       <aside className="reviewer-side">
-        <Link href="/reviewer" className="reviewer-brand"><span>R</span><b>Reviewer workspace</b></Link>
-        <p className="reviewer-muted">Research Journal Publications</p>
+        <Link href="/reviewer" className="reviewer-brand"><span>I</span><b>Reviewer workspace</b></Link>
+        <p className="reviewer-muted">Integris Scholarly Publications</p>
         <nav className="reviewer-nav">
           <Link href="/reviewer">Assignments</Link>
           <Link href="/reviewer/profile">Profile</Link>

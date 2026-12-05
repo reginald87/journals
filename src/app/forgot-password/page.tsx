@@ -9,7 +9,7 @@ export default function ForgotPasswordPage() {
   return (
     <main className="login-shell">
       <section className="login-brand">
-        <Link href="/" className="login-brandmark"><span className="login-seal">R</span><span><b>Research Journal Publications</b><small>PUBLISHING PLATFORM</small></span></Link>
+        <Link href="/" className="login-brandmark"><span className="login-seal">I</span><span><b>Integris Scholarly Publications</b><small>PUBLISHING PLATFORM</small></span></Link>
         <div className="login-brand-copy">
           <p className="login-overline">ACCOUNT ACCESS</p>
           <h1>Reset your<br /><em>password.</em></h1>

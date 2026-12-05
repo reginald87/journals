@@ -31,7 +31,7 @@ export async function generateMetadata({
     description:
       context.journal.description ||
       context.journal.tagline ||
-      "A scholarly journal published by Research Journal Publications Limited.",
+      "A scholarly journal published by Integris Scholarly Publications Limited.",
     alternates: {
       canonical: `/journals/${context.journal.slug}`,
     },
@@ -40,7 +40,7 @@ export async function generateMetadata({
       description:
         context.journal.description ||
         context.journal.tagline ||
-        "A scholarly journal published by Research Journal Publications Limited.",
+        "A scholarly journal published by Integris Scholarly Publications Limited.",
       url: `/journals/${context.journal.slug}`,
       siteName: context.journal.publisher.name,
       type: "website",
@@ -51,7 +51,7 @@ export async function generateMetadata({
       description:
         context.journal.description ||
         context.journal.tagline ||
-        "A scholarly journal published by Research Journal Publications Limited.",
+        "A scholarly journal published by Integris Scholarly Publications Limited.",
     },
   };
 }

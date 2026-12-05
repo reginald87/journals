@@ -156,7 +156,7 @@ export function JournalCover({
             {abbr}
           </span>
           <div className="cover-head">
-            <span className="cover-publisher">Research Journal Publications</span>
+            <span className="cover-publisher">Integris Scholarly Publications</span>
             <span className="cover-number">{number}</span>
           </div>
           <div className="cover-art">

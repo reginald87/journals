@@ -20,28 +20,28 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_SITE_URL ?? process.env.APP_URL ?? "http://localhost:3000",
   ),
   title: {
-    default: "Research Journal Publications Limited",
-    template: "%s � Research Journal Publications Limited",
+    default: "Integris Scholarly Publications Limited",
+    template: "%s � Integris Scholarly Publications Limited",
   },
   description:
-    "A network of scholarly journals published by Research Journal Publications Limited.",
+    "A network of scholarly journals published by Integris Scholarly Publications Limited.",
   robots: {
     index: true,
     follow: true,
   },
   openGraph: {
-    title: "Research Journal Publications Limited",
+    title: "Integris Scholarly Publications Limited",
     description:
-      "A network of scholarly journals published by Research Journal Publications Limited.",
+      "A network of scholarly journals published by Integris Scholarly Publications Limited.",
     url: "/",
-    siteName: "Research Journal Publications Limited",
+    siteName: "Integris Scholarly Publications Limited",
     type: "website",
   },
   twitter: {
     card: "summary",
-    title: "Research Journal Publications Limited",
+    title: "Integris Scholarly Publications Limited",
     description:
-      "A network of scholarly journals published by Research Journal Publications Limited.",
+      "A network of scholarly journals published by Integris Scholarly Publications Limited.",
   },
 };
 

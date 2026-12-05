@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Journals",
   description:
-    "Explore the scholarly journals published by Research Journal Publications Limited.",
+    "Explore the scholarly journals published by Integris Scholarly Publications Limited.",
 };
 
 function appendPath(href: string, path: string) {
@@ -56,7 +56,7 @@ export default async function PublisherDirectoryPage({
   const featuredCards = journalCards.filter(({ journal }) => journal.isFeatured);
   const carouselCards = featuredCards.length ? featuredCards : journalCards;
   const publisherName =
-    publisher?.name ?? "Research Journal Publications Limited";
+    publisher?.name ?? "Integris Scholarly Publications Limited";
 
   const leadHref = hrefs[0] ?? "#catalogue";
   const submitHref = journals.length ? appendPath(leadHref, "submit") : "#catalogue";
@@ -116,9 +116,9 @@ export default async function PublisherDirectoryPage({
 
         <div className="wrap masthead">
           <a className="publisher-mark" href="#top">
-            <span className="publisher-seal">R</span>
+            <span className="publisher-seal">I</span>
             <span className="publisher-wordmark">
-              <b>Research Journal</b>
+              <b>Integris Scholarly</b>
               <small>Publications Limited</small>
             </span>
           </a>
@@ -300,7 +300,7 @@ export default async function PublisherDirectoryPage({
                     <div className="spotlight-cover">
                       <span className="mini-cover">
                         <span className="mini-cover-brand">
-                          Research Journal Publications
+                          Integris Scholarly Publications
                         </span>
                         <span className="mini-cover-art" aria-hidden="true">
                           <i />
@@ -598,9 +598,9 @@ export default async function PublisherDirectoryPage({
         <div className="wrap footer-grid">
           <div className="footer-brand">
             <a className="publisher-mark" href="#top">
-              <span className="publisher-seal">R</span>
+              <span className="publisher-seal">I</span>
               <span className="publisher-wordmark">
-                <b>Research Journal</b>
+                <b>Integris Scholarly</b>
                 <small>Publications Limited</small>
               </span>
             </a>

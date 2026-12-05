@@ -26,7 +26,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <div className="admin-shell">
       <AdminSidebar
-        publisherName={publisher?.name ?? "Research Journal Publications"}
+        publisherName={publisher?.name ?? "Integris Scholarly Publications"}
         journals={journals.map((journal) => ({
           id: journal.id,
           name: journal.name,

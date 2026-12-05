@@ -91,7 +91,7 @@ export async function startPayment(formData: FormData) {
     return { ok: true, checkoutUrl: pending.checkoutUrl };
   }
 
-  const reference = `RJP-${crypto.randomUUID()
+  const reference = `ISP-${crypto.randomUUID()
     .replaceAll("-", "")
     .slice(0, 16)
     .toUpperCase()}`;

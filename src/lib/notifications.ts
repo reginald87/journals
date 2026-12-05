@@ -100,7 +100,7 @@ function emailLayout(input: {
             <tr>
               <td style="padding:18px 30px;border-top:1px solid #e2e2de;font-size:11px;line-height:1.6;color:#666;">
                 This message was sent by ${escapeHtml(input.journalName)} through the
-                Research Journal Publications platform.
+                Integris Scholarly Publications platform.
               </td>
             </tr>
           </table>
@@ -376,12 +376,12 @@ export async function notifyAccountCreated(user: {
 }) {
   const base = await siteBaseUrl();
   const dashboardUrl = `${base}/author`;
-  const publisherName = "Research Journal Publications";
+  const publisherName = "Integris Scholarly Publications";
   const subject = "Your author account is ready";
   const text = [
     `Dear ${user.name},`,
     "",
-    "An author account has been created for you on the Research Journal Publications platform.",
+    "An author account has been created for you on the Integris Scholarly Publications platform.",
     "Use it to track your submissions, read editorial updates, and follow your articles through to publication.",
     "",
     `Open your author dashboard: ${dashboardUrl}`,
@@ -398,7 +398,7 @@ export async function notifyAccountCreated(user: {
         Your author account is ready.
       </h1>
       <p style="margin:0;">
-        An author account has been created for you on the Research Journal
+        An author account has been created for you on the Integris Scholarly
         Publications platform. Use it to track your submissions, read editorial
         updates, and follow your articles through to publication.
       </p>

@@ -6,7 +6,7 @@ const prisma = new PrismaClient();
 const adminEmail = process.env.SEED_ADMIN_EMAIL ?? "admin@rjp.local";
 const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? "ChangeMe123!";
 
-const publisherName = "Research Journal Publications Limited";
+const publisherName = "Integris Scholarly Publications Limited";
 
 type JournalSeed = {
   name: string;
@@ -25,7 +25,7 @@ type JournalSeed = {
 
 const journals: JournalSeed[] = [
   {
-    name: "Research Journal of Medical and Health Sciences",
+    name: "Integris Journal of Medical and Health Sciences",
     shortName: "Medical & Health",
     coverTitle: "Medical<br>&amp; Health<br>Sciences",
     slug: "medical-health",
@@ -40,7 +40,7 @@ const journals: JournalSeed[] = [
     sortOrder: 1,
   },
   {
-    name: "Research Journal of Biological and Life Sciences",
+    name: "Integris Journal of Biological and Life Sciences",
     shortName: "Biological & Life",
     coverTitle: "Biological<br>&amp; Life<br>Sciences",
     slug: "biological-life",
@@ -55,7 +55,7 @@ const journals: JournalSeed[] = [
     sortOrder: 2,
   },
   {
-    name: "Research Journal of Physical and Applied Sciences",
+    name: "Integris Journal of Physical and Applied Sciences",
     shortName: "Physical & Applied",
     coverTitle: "Physical<br>&amp; Applied<br>Sciences",
     slug: "physical-applied",
@@ -70,7 +70,7 @@ const journals: JournalSeed[] = [
     sortOrder: 3,
   },
   {
-    name: "Research Journal of Agroecology, Climate and Sustainability",
+    name: "Integris Journal of Agroecology, Climate and Sustainability",
     shortName: "Agroecology & Climate",
     coverTitle: "Agroecology<br>Climate &amp;<br>Sustainability",
     slug: "agroecology-climate",
@@ -85,7 +85,7 @@ const journals: JournalSeed[] = [
     sortOrder: 4,
   },
   {
-    name: "Research Journal of Applied Engineering and Digital Innovation",
+    name: "Integris Journal of Applied Engineering and Digital Innovation",
     shortName: "Engineering & Digital",
     coverTitle: "Applied<br>Engineering<br>&amp; Digital",
     slug: "engineering-digital",
@@ -100,7 +100,7 @@ const journals: JournalSeed[] = [
     sortOrder: 5,
   },
   {
-    name: "Research Journal of Society, Economy and Development",
+    name: "Integris Journal of Society, Economy and Development",
     shortName: "Society & Economy",
     coverTitle: "Society<br>Economy &amp;<br>Development",
     slug: "society-economy",
@@ -115,7 +115,7 @@ const journals: JournalSeed[] = [
     sortOrder: 6,
   },
   {
-    name: "Research Journal of Humanities and Education",
+    name: "Integris Journal of Humanities and Education",
     shortName: "Humanities & Education",
     coverTitle: "Humanities<br>&amp; Education",
     slug: "humanities-education",
@@ -130,7 +130,7 @@ const journals: JournalSeed[] = [
     sortOrder: 7,
   },
   {
-    name: "Research Journal of Governance, Law and Development Studies",
+    name: "Integris Journal of Governance, Law and Development Studies",
     shortName: "Governance & Law",
     coverTitle: "Governance<br>Law &amp;<br>Development",
     slug: "governance-law",

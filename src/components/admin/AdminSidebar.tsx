@@ -29,7 +29,7 @@ export function AdminSidebar({
   return (
     <aside className="admin-sidebar">
       <Link href="/admin" className="admin-brand">
-        <span className="admin-seal">R</span>
+        <span className="admin-seal">I</span>
         <span>
           <b>{publisherName}</b>
           <small>PUBLISHER CMS</small>

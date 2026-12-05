@@ -1,6 +1,6 @@
-# Research Journal Publications Platform
+# Integris Scholarly Publications Platform
 
-A multi-journal publishing platform for **Research Journal Publications Limited**. The planned product combines a central publisher directory with a shared CMS and OJS-inspired publishing workflows for eight journals, each available on its own subdomain.
+A multi-journal publishing platform for **Integris Scholarly Publications Limited**. The planned product combines a central publisher directory with a shared CMS and OJS-inspired publishing workflows for eight journals, each available on its own subdomain.
 
 This repository is a product brief, data-model starting point, and visual prototype. It is **not yet a runnable Next.js application**. Use the guide below to build the application from scratch; the static pages are design references for that implementation.
 
@@ -25,20 +25,20 @@ This repository is a product brief, data-model starting point, and visual protot
 
 The following titles are transcribed from the supplied `Journal.docx`. The first title is the sample journal for the initial build.
 
-1. Research Journal of Medical and Health Sciences
-2. Research Journal of Biological and Life Sciences
-3. Research Journal of Physical and Applied Sciences
-4. Research Journal of Agroecology, Climate and Sustainability
-5. Research Journal of Applied Engineering and Digital Innovation
-6. Research Journal of Society, Economy and Development
-7. Research Journal of Humanities and Education
-8. Research Journal of Governance, Law and Development Studies
+1. Integris Journal of Medical and Health Sciences
+2. Integris Journal of Biological and Life Sciences
+3. Integris Journal of Physical and Applied Sciences
+4. Integris Journal of Agroecology, Climate and Sustainability
+5. Integris Journal of Applied Engineering and Digital Innovation
+6. Integris Journal of Society, Economy and Development
+7. Integris Journal of Humanities and Education
+8. Integris Journal of Governance, Law and Development Studies
 
 ## Source material and how to use it
 
 - `Journal.docx` supplies the publisher name and journal titles. Its note, “Add Suggest Reviewers button,” is treated as a product requirement for the author submission flow.
 - The IJERT call-for-papers page is a reference for information architecture and author-facing features: clear calls, submission actions, review stages, topic/scope information, guidelines, policy details, and FAQs.
-- IJERT wording, visual branding, figures, publication metrics, timelines, indexing statements, fees, and policies are not facts about Research Journal Publications Limited. Do not copy or publish those claims. The publisher must provide and approve the corresponding content for each journal.
+- IJERT wording, visual branding, figures, publication metrics, timelines, indexing statements, fees, and policies are not facts about Integris Scholarly Publications Limited. Do not copy or publish those claims. The publisher must provide and approve the corresponding content for each journal.
 - Unknown ISSNs, editorial names, policies, publication frequency, fees, indexing, review times, and issue details must remain unset until verified by the publisher.
 
 ## Repository map
@@ -94,7 +94,7 @@ Resolve the request host to a published journal record and render the shared jou
 
 ### 6. Seed the sample journal
 
-Create the first record for Research Journal of Medical and Health Sciences. Add only publisher-confirmed details. Use the static prototype as a layout guide, then remove placeholder messaging as approved content is entered through the CMS.
+Create the first record for Integris Journal of Medical and Health Sciences. Add only publisher-confirmed details. Use the static prototype as a layout guide, then remove placeholder messaging as approved content is entered through the CMS.
 
 ## Suggested OJS-style public structure
 
@@ -115,8 +115,8 @@ The exact navigation can be configured per journal, while keeping a consistent s
 
 ```text
 publisher.example                 Central journal directory
-medical-health.publisher.example  Research Journal of Medical and Health Sciences
-biological-life.publisher.example Research Journal of Biological and Life Sciences
+medical-health.publisher.example  Integris Journal of Medical and Health Sciences
+biological-life.publisher.example Integris Journal of Biological and Life Sciences
 ```
 
 Final domains and slugs should be chosen with the publisher before deployment.
