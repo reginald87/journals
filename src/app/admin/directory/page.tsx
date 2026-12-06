@@ -5,6 +5,7 @@ import {
   removePublisherHeroImage,
   updateDirectorySettings,
 } from "@/lib/admin-actions";
+import { RichTextField } from "@/components/admin/RichTextField";
 import {
   DEFAULT_ABOUT_INTRO,
   DEFAULT_FOOTER_COLUMNS,
@@ -222,12 +223,12 @@ export default async function DirectoryAdminPage({
             />
           </div>
           <div className="admin-field full">
-            <label htmlFor="heroLead">Introduction</label>
-            <textarea
-              id="heroLead"
+            <RichTextField
               name="heroLead"
+              label="Introduction"
+              rows={4}
               defaultValue={publisher.heroLead}
-              placeholder="Leave blank to use the publisher description."
+              hint="Leave blank to use the publisher description."
             />
           </div>
           <div className="admin-field">
@@ -418,12 +419,12 @@ export default async function DirectoryAdminPage({
         </p>
         <div className="admin-form-grid">
           <div className="admin-field full">
-            <label htmlFor="publishIntro">Section introduction</label>
-            <textarea
-              id="publishIntro"
+            <RichTextField
               name="publishIntro"
+              label="Section introduction"
+              rows={4}
               defaultValue={publisher.publishIntro}
-              placeholder={DEFAULT_PUBLISH_INTRO}
+              hint={DEFAULT_PUBLISH_INTRO}
             />
           </div>
           <div className="admin-field full">
@@ -450,12 +451,12 @@ export default async function DirectoryAdminPage({
         </p>
         <div className="admin-form-grid">
           <div className="admin-field full">
-            <label htmlFor="aboutIntro">About introduction</label>
-            <textarea
-              id="aboutIntro"
+            <RichTextField
               name="aboutIntro"
+              label="About introduction"
+              rows={4}
               defaultValue={publisher.aboutIntro}
-              placeholder={DEFAULT_ABOUT_INTRO}
+              hint={DEFAULT_ABOUT_INTRO}
             />
           </div>
           <div className="admin-field full">

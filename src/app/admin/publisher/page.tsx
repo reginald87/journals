@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireStaff } from "@/lib/admin";
 import { updatePublisherSettings } from "@/lib/admin-actions";
+import { RichTextField } from "@/components/admin/RichTextField";
 import { mediaHref } from "@/lib/media";
 import { getPublisher } from "@/lib/queries";
 
@@ -78,11 +79,12 @@ export default async function PublisherSettingsPage({
             />
           </div>
           <div className="admin-field full">
-            <label htmlFor="description">Directory introduction</label>
-            <textarea
-              id="description"
+            <RichTextField
               name="description"
+              label="Directory introduction"
+              rows={5}
               defaultValue={publisher.description}
+              hint="Used as the short introduction on the directory homepage."
             />
           </div>
           <div className="admin-field">

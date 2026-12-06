@@ -4,15 +4,9 @@ import { getJournalPage } from "@/lib/queries";
 import { mediaHref } from "@/lib/media";
 import { withBase } from "@/lib/site";
 import { PageHero, SectionOverline } from "./PageHero";
+import { RichContent } from "@/components/RichContent";
 
 type SideLink = { label: string; href: string };
-
-function paragraphs(body: string) {
-  return body
-    .split(/\r?\n\s*\r?\n/)
-    .map((part) => part.trim())
-    .filter(Boolean);
-}
 
 function parseSettings(value: string) {
   try {
@@ -59,7 +53,7 @@ export async function JournalCmsPage({
               {link.label}
             </a>
           ))}
-          <a href={withBase(basePath, "archives")}>Past issues ↗</a>
+          <a href={withBase(basePath, "archives")}>Past issues ?</a>
         </aside>
         <article className="body-copy">
           {children}
@@ -75,7 +69,7 @@ export async function JournalCmsPage({
               return (
                 <section key={block.id} className="cms-callout">
                   {block.heading ? <h2>{block.heading}</h2> : null}
-                  {paragraphs(block.body).map((p, i) => <p key={i}>{p}</p>)}
+                  <RichContent html={block.body} />
                 </section>
               );
             }
@@ -86,7 +80,7 @@ export async function JournalCmsPage({
               return (
                 <section key={block.id} className="cms-cta">
                   {block.heading ? <h2>{block.heading}</h2> : null}
-                  {paragraphs(block.body).map((p, i) => <p key={i}>{p}</p>)}
+                  <RichContent html={block.body} />
                   {label && hrefRaw ? <a className="button-dark" href={href}>{label}</a> : null}
                 </section>
               );
@@ -123,7 +117,7 @@ export async function JournalCmsPage({
             return block.heading || block.body ? (
               <section key={block.id}>
                 {block.heading ? <h2>{block.heading}</h2> : null}
-                {paragraphs(block.body).map((p, i) => <p key={i}>{p}</p>)}
+                <RichContent html={block.body} />
               </section>
             ) : null;
           })}

@@ -7,13 +7,16 @@ export function PageHero({
   title: string;
   lead: string;
 }) {
+  const html = /<\/?[a-z][\s\S]*>/i.test(lead)
+    ? lead
+    : `<p>${lead.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p>`;
   return (
     <section className="page-hero" data-reveal>
       <div className="eyebrow">
         <i /> {eyebrow}
       </div>
       <h1 dangerouslySetInnerHTML={{ __html: title }} />
-      <p>{lead}</p>
+      <div className="hero-lead" dangerouslySetInnerHTML={{ __html: html }} />
     </section>
   );
 }

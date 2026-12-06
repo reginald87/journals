@@ -5,6 +5,7 @@ import {
   deleteEditorialMember,
   updateEditorialMember,
 } from "@/lib/admin-actions";
+import { RichTextField } from "@/components/admin/RichTextField";
 import { db } from "@/lib/db";
 import { mediaHref } from "@/lib/media";
 
@@ -134,10 +135,10 @@ export default async function EditorialBoardAdminPage({
                       />
                     </div>
                     <div className="admin-field full">
-                      <label htmlFor={`bio-${member.id}`}>Short biography</label>
-                      <textarea
-                        id={`bio-${member.id}`}
+                      <RichTextField
                         name="bio"
+                        label="Short biography"
+                        rows={4}
                         defaultValue={member.bio}
                       />
                     </div>
@@ -214,8 +215,7 @@ export default async function EditorialBoardAdminPage({
             <input id="sortOrder" name="sortOrder" type="number" defaultValue={0} />
           </div>
           <div className="admin-field full">
-            <label htmlFor="bio">Short biography</label>
-            <textarea id="bio" name="bio" />
+            <RichTextField name="bio" label="Short biography" rows={4} defaultValue="" />
           </div>
           <div className="admin-field full">
             <label className="admin-checkbox">

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireJournalAccess } from "@/lib/admin";
 import { assignArticleToIssue, deleteIssue, updateIssue } from "@/lib/content-actions";
+import { RichTextField } from "@/components/admin/RichTextField";
 import { db } from "@/lib/db";
 import { isScheduledPublication } from "@/lib/publishing";
 import { mediaHref } from "@/lib/media";
@@ -145,10 +146,10 @@ export default async function EditIssuePage({
             />
           </div>
           <div className="admin-field full">
-            <label htmlFor="description">Issue description</label>
-            <textarea
-              id="description"
+            <RichTextField
               name="description"
+              label="Issue description"
+              rows={5}
               defaultValue={issue.description}
             />
           </div>

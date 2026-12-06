@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { createPageBlock, deletePageBlock, reorderPageBlocks, updatePageBlock } from "@/lib/admin-actions";
+import { RichTextField } from "./RichTextField";
 
 type Block = {
   id: string;
@@ -128,9 +129,13 @@ export function PageBuilder({
 
                     {(block.kind === "RICH_TEXT" || block.kind === "CALLOUT" || block.kind === "CTA") && (
                       <div className="admin-field full">
-                        <label>{block.kind === "CTA" ? "Text" : "Body"}</label>
-                        <textarea name="body" rows={5} defaultValue={block.body} />
-                        <span className="admin-hint">Plain text. Use a blank line for a new paragraph.</span>
+                        <RichTextField
+                          name="body"
+                          label={block.kind === "CTA" ? "Text" : "Body"}
+                          rows={5}
+                          defaultValue={block.body}
+                          hint="Use the toolbar for headings, lists, links, and formatting."
+                        />
                       </div>
                     )}
 

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { requireJournalAccess } from "@/lib/admin";
 import { deleteJournalPage, updateJournalPage } from "@/lib/admin-actions";
 import { PageBuilder } from "@/components/admin/PageBuilder";
+import { RichTextField } from "@/components/admin/RichTextField";
 import { db } from "@/lib/db";
 
 export const metadata: Metadata = {
@@ -92,12 +93,7 @@ export default async function EditJournalPage({
             </label>
           </div>
           <div className="admin-field full">
-            <label htmlFor="excerpt">Excerpt</label>
-            <textarea
-              id="excerpt"
-              name="excerpt"
-              defaultValue={page.excerpt}
-            />
+            <RichTextField name="excerpt" label="Excerpt" rows={4} defaultValue={page.excerpt} />
           </div>
         </div>
         <div className="admin-form-actions">

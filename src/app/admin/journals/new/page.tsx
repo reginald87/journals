@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requirePublisherAdmin, getAccessibleJournals } from "@/lib/admin";
 import { cloneJournal, createJournal } from "@/lib/admin-actions";
+import { RichTextField } from "@/components/admin/RichTextField";
 
 export const metadata: Metadata = {
   title: "New journal",
@@ -73,8 +74,7 @@ export default async function NewJournalPage({
             <input id="tagline" name="tagline" />
           </div>
           <div className="admin-field full">
-            <label htmlFor="description">Description</label>
-            <textarea id="description" name="description" />
+            <RichTextField name="description" label="Description" rows={5} defaultValue="" />
           </div>
         </div>
         <div className="admin-form-actions">

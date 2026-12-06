@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { Carousel } from "@/components/directory/Carousel";
+import { RichContent } from "@/components/RichContent";
 import {
   JournalDirectory,
   type DirectoryJournal,
@@ -306,7 +307,7 @@ export default async function PublisherDirectoryPage({
                   </>
                 )}
               </h1>
-              <p className="hero-lead">{heroLead}</p>
+              <RichContent className="hero-lead" html={heroLead} />
 
               <form
                 className="hero-search"
@@ -478,7 +479,7 @@ export default async function PublisherDirectoryPage({
                         {journal.discipline}
                       </span>
                       <h3>{journal.shortName || journal.name}</h3>
-                      <p>{journal.tagline || journal.description}</p>
+                      <RichContent html={journal.tagline || journal.description} />
                       <span className="spotlight-meta">
                         <span>
                           {journal._count.articles} article
@@ -591,11 +592,13 @@ export default async function PublisherDirectoryPage({
                       {journal.callForPapersTitle ||
                         `${journal.shortName || journal.name} call for papers`}
                     </h3>
-                    <p>
-                      {journal.callForPapersSummary ||
+                    <RichContent
+                      html={
+                        journal.callForPapersSummary ||
                         journal.description ||
-                        journal.tagline}
-                    </p>
+                        journal.tagline
+                      }
+                    />
                     <span className="call-card-foot">
                       <span>
                         {journal.callForPapersDeadline
@@ -717,7 +720,7 @@ export default async function PublisherDirectoryPage({
                 <br />
                 to <em>publication.</em>
               </h2>
-              <p>{publishIntro}</p>
+              <RichContent html={publishIntro} />
               <a className="text-link" href={submitHref}>
                 Start a submission
                 <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -754,7 +757,7 @@ export default async function PublisherDirectoryPage({
                 <br />
                 Shared <em>standards.</em>
               </h2>
-              <p>{aboutIntro}</p>
+              <RichContent html={aboutIntro} />
               <a className="text-link" href="#catalogue">
                 Explore the network
                 <svg viewBox="0 0 20 20" aria-hidden="true">
