@@ -92,7 +92,7 @@ export function SubmissionForm({
 
       <div className="submission-step-indicator">
         <span>
-          Step {step + 1} of {steps.length}: {steps[step].title}
+          Manuscript details - step {step + 1} of {steps.length}: {steps[step].title}
         </span>
       </div>
 

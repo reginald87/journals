@@ -24,10 +24,9 @@ export function SubmitPanel({
   defaultAuthorOrcid?: string;
   nextHref: string;
 }) {
-  const [bypassed, setBypassed] = useState(false);
   const [tab, setTab] = useState<"register" | "login">("register");
 
-  if (isSignedIn || bypassed) {
+  if (isSignedIn) {
     return (
       <SubmissionForm
         journalSlug={journalSlug}
@@ -44,7 +43,7 @@ export function SubmitPanel({
   return (
     <div className="account-gate">
       <div className="submission-step-indicator">
-        <span>Before step 1 — your author account</span>
+        <span>Step 1 of 2 - Author account</span>
       </div>
       <div className="account-gate-head">
         <h2>
@@ -53,10 +52,10 @@ export function SubmitPanel({
             : "Sign in to continue."}
         </h2>
         <p>
-          Set up your account before you begin so you can track this
-          submission from editorial assessment through peer review to
-          publication. Register once and use the same account for every
-          journal in the network.
+          Create an account or sign in before submitting your manuscript. This
+          lets you track the submission from editorial assessment through peer
+          review to publication. The same account works across every journal in
+          the network.
         </p>
       </div>
       <div className="account-gate-tabs" role="tablist" aria-label="Author account">
@@ -67,7 +66,7 @@ export function SubmitPanel({
           className={tab === "register" ? "active" : undefined}
           onClick={() => setTab("register")}
         >
-          New author — create an account
+          Create account
         </button>
         <button
           type="button"
@@ -76,21 +75,10 @@ export function SubmitPanel({
           className={tab === "login" ? "active" : undefined}
           onClick={() => setTab("login")}
         >
-          Already registered — sign in
+          Sign in
         </button>
       </div>
-      {tab === "register" ? (
-        <RegisterForm next={nextHref} />
-      ) : (
-        <LoginForm next={nextHref} />
-      )}
-      <p className="account-gate-skip">
-        Not ready to decide?{" "}
-        <button type="button" onClick={() => setBypassed(true)}>
-          Continue without an account
-        </button>{" "}
-        — you will create your password as part of the submission.
-      </p>
+      {tab === "register" ? <RegisterForm next={nextHref} /> : <LoginForm next={nextHref} />}
     </div>
   );
 }

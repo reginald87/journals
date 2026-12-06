@@ -25,9 +25,9 @@ export default async function SubmitPage({
       <PageHero
         eyebrow="AUTHOR SUBMISSION WORKFLOW"
         title="Submit your<br><em>manuscript.</em>"
-        lead="Create your author account first, then upload your manuscript and provide the manuscript metadata, author details, and any suggested reviewers. The editorial team will handle the next stage."
+        lead="Create an author account or sign in first, then upload your manuscript and provide the manuscript details, author information, and any suggested reviewers."
       />
-      <SectionOverline left="06 — SUBMISSION" right="AUTHOR-INITIATED" />
+      <SectionOverline left="06 — SUBMISSION" right="ACCOUNT FIRST" />
       <section className="submission-shell">
         <SubmitPanel
           journalSlug={journal.slug}

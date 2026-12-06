@@ -657,6 +657,32 @@
   overflow: hidden;
 }
 
+.cover-stage-photo {
+  place-items: start center;
+  align-content: start;
+  gap: 16px;
+  min-height: 0;
+  padding: 34px 32px 28px;
+}
+
+.cover-photo {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: min(100%, 320px);
+  height: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: contain;
+  background: #fff;
+  box-shadow: 0 30px 60px -22px rgba(0, 0, 0, 0.55);
+}
+
+.cover-stage-photo .cover-caption {
+  position: static;
+  z-index: 1;
+  justify-self: end;
+}
+
 .art-disc {
   position: absolute;
   left: 50%;

@@ -138,9 +138,30 @@ export function JournalCover({
   const seed = seedFrom(`${journal.slug}:${journal.name}`);
   const abbr = abbreviation(journal.shortName || journal.name);
   const number = String(index ?? 1).padStart(2, "0");
+  const coverSrc = mediaHref(journal.coverUrl);
   const style = {
     "--journal-accent": journal.accentColor,
   } as CSSProperties;
+
+  if (coverSrc) {
+    return (
+      <div className="cover-stage cover-stage-photo" style={style}>
+        <span className="stage-index">
+          {abbr}&nbsp;/&nbsp;{number}
+        </span>
+        <img
+          className="cover-photo"
+          src={coverSrc}
+          alt={`${journal.name} cover`}
+        />
+        <div className="cover-caption">
+          {issueLabel || "Journal identity"}
+          <br />
+          Published cover
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="cover-stage" style={style}>
@@ -161,15 +182,7 @@ export function JournalCover({
             <span className="cover-number">{number}</span>
           </div>
           <div className="cover-art">
-            {journal.coverUrl ? (
-              <img
-                className="cover-image"
-                src={mediaHref(journal.coverUrl) ?? ""}
-                alt={`${journal.name} cover`}
-              />
-            ) : (
-              <CoverMotif seed={seed} />
-            )}
+            <CoverMotif seed={seed} />
           </div>
           <div
             className="cover-title"
@@ -188,7 +201,7 @@ export function JournalCover({
       <div className="cover-caption">
         {issueLabel || "Journal identity"}
         <br />
-        {journal.coverUrl ? "Published cover" : "Generative artwork"}
+        Generative artwork
       </div>
     </div>
   );
