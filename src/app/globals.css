@@ -137,3 +137,472 @@ h6 {
   line-height: var(--line-tight);
   letter-spacing: -0.02em;
 }
+
+/* =========================================
+   IMAGE CAROUSELS
+   ========================================= */
+
+.image-carousel {
+  position: relative;
+  width: 100%;
+}
+
+.image-carousel-frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  background: #0f1d33;
+}
+
+.image-carousel-slide {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+
+.image-carousel-slide.active {
+  opacity: 1;
+}
+
+.image-carousel-slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.directory-hero-band {
+  background: var(--integris-navy);
+}
+
+.directory-hero-carousel .image-carousel-frame {
+  aspect-ratio: 3 / 1;
+  max-height: 460px;
+  margin: 0 auto;
+}
+
+.journal-hero-carousel .image-carousel-frame {
+  aspect-ratio: 4 / 5;
+  max-height: 640px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  box-shadow: 0 30px 60px -34px rgba(0, 0, 0, 0.55);
+}
+
+.cover-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.seal-logo {
+  object-fit: cover;
+  background: #fff;
+}
+
+.publisher-seal-logo {
+  object-fit: cover;
+  background: #fff;
+}
+
+.editorial-photo {
+  width: 76px;
+  height: 76px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.mini-cover-photo {
+  padding: 0;
+  overflow: hidden;
+}
+
+.mini-cover-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.directory-cover-book.has-image {
+  padding: 0;
+  overflow: hidden;
+}
+
+.directory-cover-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 720px) {
+  .directory-hero-carousel .image-carousel-frame {
+    aspect-ratio: 16 / 9;
+  }
+
+  .journal-hero-carousel .image-carousel-frame {
+    aspect-ratio: 4 / 5;
+    max-height: 520px;
+  }
+}
+
+/* =========================================
+   CAROUSEL INDICATORS
+   ========================================= */
+
+.carousel-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.carousel-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.carousel-buttons button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.carousel-buttons button:hover:not(:disabled) {
+  background: var(--journal-accent, var(--integris-navy));
+  border-color: var(--journal-accent, var(--integris-navy));
+  color: #fff;
+}
+
+.carousel-buttons button:disabled {
+  opacity: 0.28;
+  cursor: default;
+}
+
+.carousel-buttons svg {
+  width: 18px;
+  height: 18px;
+}
+
+.carousel-progress {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.carousel-progress-label {
+  white-space: nowrap;
+  font: 600 9px var(--font-sans);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, currentColor 55%, transparent);
+}
+
+.carousel-progress-track {
+  position: relative;
+  flex: 1;
+  height: 2px;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.carousel-progress-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, var(--integris-gold), #ecd9a8);
+  transition: width 0.25s ease;
+}
+
+.carousel-progress-knob {
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  background: var(--integris-gold);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--integris-gold) 80%, transparent);
+  transform: translate(-50%, -50%) rotate(45deg);
+  transition: left 0.25s ease;
+}
+
+.image-carousel-frame {
+  isolation: isolate;
+}
+
+.image-carousel-frame::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 44%;
+  z-index: 1;
+  background: linear-gradient(
+    to top,
+    rgba(4, 12, 26, 0.76),
+    rgba(4, 12, 26, 0)
+  );
+  pointer-events: none;
+}
+
+.image-carousel-slide {
+  z-index: 0;
+}
+
+.carousel-hud {
+  position: absolute;
+  left: clamp(12px, 2.4vw, 24px);
+  right: clamp(12px, 2.4vw, 24px);
+  bottom: clamp(12px, 2.4vw, 22px);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 14px 11px 18px;
+  color: #fff;
+  background: linear-gradient(
+    118deg,
+    rgba(9, 21, 40, 0.72),
+    rgba(9, 21, 40, 0.3)
+  );
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-top-color: color-mix(in srgb, var(--integris-gold) 68%, transparent);
+  backdrop-filter: blur(16px) saturate(1.25);
+  -webkit-backdrop-filter: blur(16px) saturate(1.25);
+  clip-path: polygon(
+    0 0,
+    calc(100% - 16px) 0,
+    100% 16px,
+    100% 100%,
+    16px 100%,
+    0 calc(100% - 16px)
+  );
+}
+
+.carousel-hud-row {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 2vw, 22px);
+  width: 100%;
+}
+
+.carousel-caption {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font: 400 12px/1.5 var(--font-sans);
+  color: rgba(255, 255, 255, 0.78);
+  animation: carousel-folio-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.carousel-folio {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-family: var(--font-serif);
+  line-height: 1;
+}
+
+.carousel-folio b {
+  font-size: clamp(22px, 2.6vw, 28px);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  color: var(--integris-gold);
+  animation: carousel-folio-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.carousel-folio i {
+  font-style: normal;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.42);
+}
+
+.carousel-folio span {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+@keyframes carousel-folio-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.carousel-rail {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.carousel-notch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transform: skewX(-22deg);
+  transition: width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.carousel-notch::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.3);
+  transform: translateY(-50%);
+  transition: background 0.3s ease;
+}
+
+.carousel-notch:hover::before {
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.carousel-notch.is-active {
+  width: 64px;
+}
+
+.carousel-notch.is-active::before {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.carousel-notch.is-active::after {
+  content: "";
+  position: absolute;
+  right: -9px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  background: var(--integris-gold);
+  box-shadow: 0 0 10px
+    color-mix(in srgb, var(--integris-gold) 85%, transparent);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.carousel-notch-fill {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--integris-gold), #f1dfb4);
+  box-shadow: 0 0 14px
+    color-mix(in srgb, var(--integris-gold) 78%, transparent);
+  transform: translateY(-50%);
+}
+
+.carousel-notch.is-active .carousel-notch-fill {
+  animation: carousel-notch-fill var(--carousel-interval, 6000ms) linear
+    forwards;
+}
+
+.image-carousel.is-paused .carousel-notch.is-active .carousel-notch-fill {
+  animation-play-state: paused;
+}
+
+@keyframes carousel-notch-fill {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+.carousel-steer {
+  display: flex;
+  gap: 6px;
+}
+
+.carousel-steer button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.carousel-steer button:hover {
+  background: var(--integris-gold);
+  border-color: var(--integris-gold);
+  color: var(--integris-navy);
+}
+
+.carousel-steer svg {
+  width: 14px;
+  height: 14px;
+}
+
+@media (max-width: 560px) {
+  .carousel-hud {
+    gap: 10px;
+    padding: 9px 10px 9px 13px;
+  }
+
+  .carousel-folio b {
+    font-size: 20px;
+  }
+
+  .carousel-notch {
+    width: 18px;
+  }
+
+  .carousel-notch.is-active {
+    width: 42px;
+  }
+
+  .carousel-steer button {
+    width: 28px;
+    height: 28px;
+  }
+
+  .carousel-progress-label {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carousel-notch,
+  .carousel-notch-fill,
+  .carousel-folio b,
+  .carousel-progress-fill,
+  .carousel-progress-knob {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .carousel-notch.is-active .carousel-notch-fill {
+    width: 100%;
+  }
+}
+
+

@@ -1,4 +1,7 @@
 import type { JournalDetail } from "@/lib/queries";
+import { parseFooterColumns } from "@/lib/cms-content";
+import { DEFAULT_JOURNAL_FOOTER } from "@/lib/cms-content";
+import { DEFAULT_JOURNAL_FOOTER_NOTE } from "@/lib/cms-content";
 import { getPublisherUrl, withBase } from "@/lib/site";
 
 export async function JournalFooter({
@@ -9,6 +12,21 @@ export async function JournalFooter({
   basePath: string;
 }) {
   const publisherUrl = await getPublisherUrl();
+  const footerColumns = parseFooterColumns(
+    journal.footerColumns,
+    DEFAULT_JOURNAL_FOOTER,
+  );
+  const footerNote = journal.footerNote || DEFAULT_JOURNAL_FOOTER_NOTE;
+
+  function journalLink(href: string, contactEmail: string | null) {
+    if (!href) return basePath || "/";
+    if (/^(https?:|mailto:|#)/.test(href)) return href;
+    if (href === "publisher") return publisherUrl;
+    if (href === "contact") {
+      return contactEmail ? `mailto:${contactEmail}` : withBase(basePath, "contact");
+    }
+    return withBase(basePath, href);
+  }
 
   return (
     <>
@@ -21,32 +39,20 @@ export async function JournalFooter({
               <small>{journal.publisher.name.toUpperCase()}</small>
             </span>
           </a>
-          <div>
-            <span className="footer-head">THE JOURNAL</span>
-            <a href={withBase(basePath, "about")}>About</a>
-            <a href={withBase(basePath, "scope")}>Aims &amp; scope</a>
-            <a href={withBase(basePath, "editorial-board")}>Editorial board</a>
-            <a href={withBase(basePath, "policies")}>Policies</a>
-          </div>
-          <div>
-            <span className="footer-head">FOR AUTHORS</span>
-            <a href={withBase(basePath, "call-for-papers")}>Call for papers</a>
-            <a href={withBase(basePath, "authors")}>Author guidelines</a>
-            <a href={withBase(basePath, "submit")}>Submit your manuscript</a>
-            <a href={withBase(basePath, "archives")}>Archives</a>
-          </div>
-          <div>
-            <span className="footer-head">PUBLISHER</span>
-            <a href={publisherUrl}>All journals</a>
-            <a href={journal.contactEmail ? `mailto:${journal.contactEmail}` : "#"}>
-              Contact
-            </a>
-            <a href={withBase(basePath, "policies")}>Publishing standards</a>
-          </div>
+          {footerColumns.map((column, columnIndex) => (
+            <div key={`${column.title}-${columnIndex}`}>
+              <span className="footer-head">{column.title}</span>
+              {column.links.map((link) => (
+                <a href={journalLink(link.href, journal.contactEmail)} key={link.label}>
+                  {link.label}
+                </a>
+              ))}
+            </div>
+          ))}
         </div>
         <div className="container footer-bottom">
           <span>© {new Date().getFullYear()} {journal.publisher.name}</span>
-          <span>Journal content is managed by the publisher.</span>
+          <span>{footerNote}</span>
         </div>
       </footer>
 

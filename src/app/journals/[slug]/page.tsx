@@ -2,9 +2,26 @@ import { notFound } from "next/navigation";
 import { Carousel } from "@/components/directory/Carousel";
 import { JournalContents } from "@/components/journal/JournalContents";
 import { JournalCover } from "@/components/journal/JournalCover";
+import { ImageCarousel } from "@/components/media/ImageCarousel";
 import { getJournalContext } from "@/lib/journal-context";
+import { parseImageItems } from "@/lib/media";
+import {
+  parseExploreCards,
+  parseStandards,
+  parseStringList,
+} from "@/lib/cms-content";
 import { getCurrentIssue } from "@/lib/queries";
 import { withBase } from "@/lib/site";
+
+function journalLink(href: string, basePath: string, contactEmail: string | null) {
+  if (!href) return basePath || "/";
+  if (/^(https?:|mailto:|#)/.test(href)) return href;
+  if (href === "publisher") return "/";
+  if (href === "contact") {
+    return contactEmail ? `mailto:${contactEmail}` : withBase(basePath, "contact");
+  }
+  return withBase(basePath, href);
+}
 
 export default async function JournalHomePage({
   params,
@@ -18,6 +35,16 @@ export default async function JournalHomePage({
 
   const { journal, basePath } = context;
   const currentIssue = await getCurrentIssue(journal.id);
+  const heroImages = parseImageItems(journal.heroImages);
+  const heroInterval = journal.heroInterval ?? 6000;
+  const heroMetricLines = parseStringList(journal.heroMetrics);
+  const heroMetrics = heroMetricLines.length
+    ? heroMetricLines
+    : [
+        "Peer reviewed",
+        journal.accessModel || "Open to global readership",
+        journal.frequency || "Editorial schedule",
+      ];
   const articles = currentIssue?.articles ?? [];
   const articleCount = articles.length;
   const year = new Date().getFullYear();
@@ -42,43 +69,17 @@ export default async function JournalHomePage({
     { label: "Access", value: journal.accessModel || "To be confirmed" },
   ];
 
-  const explore = [
-    {
-      index: "01",
-      tag: "Scope",
-      title: "Aims & scope",
-      copy: "Subject areas, article types, and readership.",
-      href: withBase(basePath, "scope"),
-    },
-    {
-      index: "02",
-      tag: "Editors",
-      title: "Editorial board",
-      copy: "Meet the editors and advisory team.",
-      href: withBase(basePath, "editorial-board"),
-    },
-    {
-      index: "03",
-      tag: "Authors",
-      title: "Prepare your paper",
-      copy: "Guidelines, formatting, and required files.",
-      href: withBase(basePath, "authors"),
-    },
-    {
-      index: "04",
-      tag: "Policies",
-      title: "Publishing standards",
-      copy: "Peer review, ethics, licensing, and more.",
-      href: withBase(basePath, "policies"),
-    },
-  ];
+  const explore = parseExploreCards(journal.exploreCards).map(
+    (card, index) => ({
+      index: String(index + 1).padStart(2, "0"),
+      tag: card.tag,
+      title: card.title,
+      copy: card.copy,
+      href: journalLink(card.href, basePath, journal.contactEmail),
+    }),
+  );
 
-  const standards = [
-    { title: "Peer-reviewed", copy: "Editorial review designed to support quality and rigor." },
-    { title: "Author-focused", copy: "Clear guidance from submission through publication decisions." },
-    { title: "Discoverable", copy: "Structured issues, article pages, and archive access." },
-    { title: "Integrity-led", copy: "Publishing policies that protect research standards." },
-  ];
+  const standards = parseStandards(journal.standards);
 
   const activeCall =
     journal.callForPapersActive &&
@@ -108,11 +109,13 @@ export default async function JournalHomePage({
                 Explore current issue
               </a>
             </div>
-            <div className="hero-metrics">
-              <span>Peer reviewed</span>
-              <span>{journal.accessModel || "Open to global readership"}</span>
-              <span>{journal.frequency || "Editorial schedule"}</span>
-            </div>
+            {heroMetrics.length ? (
+              <div className="hero-metrics">
+                {heroMetrics.map((metric, index) => (
+                  <span key={`${metric}-${index}`}>{metric}</span>
+                ))}
+              </div>
+            ) : null}
             <div className="hero-note">
               <span className="status-dot" />
               <span>Current issue</span>
@@ -120,11 +123,20 @@ export default async function JournalHomePage({
             </div>
           </div>
           <div className="hero-visual" data-reveal>
-            <JournalCover
-              journal={journal}
-              index={journal.sortOrder || 1}
-              issueLabel={issueLine}
-            />
+            {heroImages.length ? (
+              <ImageCarousel
+                images={heroImages}
+                label={`${journal.shortName || journal.name} highlights`}
+                className="journal-hero-carousel"
+                interval={heroInterval}
+              />
+            ) : (
+              <JournalCover
+                journal={journal}
+                index={journal.sortOrder || 1}
+                issueLabel={issueLine}
+              />
+            )}
           </div>
         </div>
 

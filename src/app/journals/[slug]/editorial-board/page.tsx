@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { PageHero, SectionOverline } from "@/components/journal/PageHero";
 import { getJournalContext } from "@/lib/journal-context";
+import { mediaHref } from "@/lib/media";
 import { getEditorialTeam } from "@/lib/queries";
 
 function slugify(value: string) {
@@ -55,6 +56,13 @@ export default async function EditorialBoardPage({
                 <div className="editorial-grid">
                   {members.map((member) => (
                     <div className="editorial-card" key={member.id}>
+                      {member.photoUrl ? (
+                        <img
+                          className="editorial-photo"
+                          src={mediaHref(member.photoUrl) ?? ""}
+                          alt={member.name}
+                        />
+                      ) : null}
                       <h3>{member.name}</h3>
                       <div className="editorial-role">{member.role}</div>
                       {member.affiliation ? (

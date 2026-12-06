@@ -5,6 +5,25 @@ import {
   JournalDirectory,
   type DirectoryJournal,
 } from "@/components/directory/JournalDirectory";
+import { ImageCarousel } from "@/components/media/ImageCarousel";
+import { mediaHref, parseImageItems } from "@/lib/media";
+import {
+  DEFAULT_ABOUT_INTRO,
+  DEFAULT_FOOTER_COLUMNS,
+  DEFAULT_FOOTER_NOTE,
+  DEFAULT_PRINCIPLES,
+  DEFAULT_PUBLISH_CARDS,
+  DEFAULT_PUBLISH_INTRO,
+  DEFAULT_PATHWAYS,
+  DEFAULT_UTILITY_LINKS,
+  DEFAULT_UTILITY_TAGLINE,
+  parseFooterColumns,
+  parseLinks,
+  parsePathways,
+  parsePrinciples,
+  parsePublishCards,
+  resolveDirectoryHref,
+} from "@/lib/cms-content";
 import {
   getLatestArticles,
   getPublishedJournals,
@@ -15,11 +34,32 @@ import "./directory.css";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Journals",
-  description:
-    "Explore the scholarly journals published by Integris Scholarly Publications Limited.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const publisher = await getPublisher();
+  const title = publisher?.seoTitle || "Journals";
+  const description =
+    publisher?.seoDescription ||
+    "Explore the scholarly journals published by Integris Scholarly Publications Limited.";
+  const image = mediaHref(publisher?.ogImage);
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      url: "/",
+      type: "website",
+      images: image ? [image] : undefined,
+    },
+    twitter: {
+      card: image ? "summary_large_image" : "summary",
+      title,
+      description,
+      images: image ? [image] : undefined,
+    },
+  };
+}
 
 function appendPath(href: string, path: string) {
   return `${href.replace(/\/$/, "")}/${path}`;
@@ -56,7 +96,21 @@ export default async function PublisherDirectoryPage({
   const featuredCards = journalCards.filter(({ journal }) => journal.isFeatured);
   const carouselCards = featuredCards.length ? featuredCards : journalCards;
   const publisherName =
-    publisher?.name ?? "Integris Scholarly Publications Limited";
+     publisher?.name ?? "Integris Scholarly Publications Limited";
+  const heroImages = parseImageItems(publisher?.heroImages);
+  const heroInterval = publisher?.heroInterval ?? 6000;
+  const heroKicker = publisher?.heroKicker || "The journal network";
+  const heroLead =
+    publisher?.heroLead ||
+    publisher?.description ||
+    "Discover scholarly journals across health, science, engineering, society, and the humanities. Find the right title, read the latest work, and submit with confidence.";
+  const showFeatured = publisher?.showFeatured ?? true;
+  const showSubjects = publisher?.showSubjects ?? true;
+  const showCatalogue = publisher?.showCatalogue ?? true;
+  const showLatest = publisher?.showLatest ?? true;
+  const showOpenCalls = publisher?.showOpenCalls ?? true;
+  const showPublish = publisher?.showPublish ?? true;
+  const showAbout = publisher?.showAbout ?? true;
 
   const leadHref = hrefs[0] ?? "#catalogue";
   const submitHref = journals.length ? appendPath(leadHref, "submit") : "#catalogue";
@@ -66,6 +120,62 @@ export default async function PublisherDirectoryPage({
   const policiesHref = journals.length
     ? appendPath(leadHref, "policies")
     : "#about";
+  const hrefTargets: Record<string, string> = {
+    catalogue: "#catalogue",
+    authors: authorsHref,
+    submit: submitHref,
+    policies: policiesHref,
+    about: "#about",
+    publish: "#publish",
+    latest: "#latest",
+    journals: "#journals",
+    subjects: "#subjects",
+    portal: "/login?next=/admin",
+  };
+  const utilityTagline =
+    publisher?.utilityTagline || DEFAULT_UTILITY_TAGLINE;
+  const utilityLinks = parseLinks(publisher?.utilityLinks, DEFAULT_UTILITY_LINKS);
+  const pathwayCards = parsePathways(publisher?.pathwayCards, DEFAULT_PATHWAYS);
+  const publishIntro = publisher?.publishIntro || DEFAULT_PUBLISH_INTRO;
+  const publishCards = parsePublishCards(
+    publisher?.publishCards,
+    DEFAULT_PUBLISH_CARDS,
+  );
+  const aboutIntro = (
+    publisher?.aboutIntro || DEFAULT_ABOUT_INTRO
+  ).replaceAll("{{publisher}}", publisherName);
+  const principles = parsePrinciples(publisher?.principles, DEFAULT_PRINCIPLES);
+  const footerColumns = parseFooterColumns(
+    publisher?.footerColumns,
+    DEFAULT_FOOTER_COLUMNS,
+  );
+  const footerNote = publisher?.footerNote || DEFAULT_FOOTER_NOTE;
+  const displayFooterColumns = footerColumns.map((column, index) =>
+    index === footerColumns.length - 1
+      ? {
+          ...column,
+          links: [
+            ...column.links,
+            ...(publisher?.contactEmail
+              ? [
+                  {
+                    label: "Contact",
+                    href: `mailto:${publisher.contactEmail}`,
+                  },
+                ]
+              : []),
+            ...(publisher?.websiteUrl
+              ? [
+                  {
+                    label: "Publisher website",
+                    href: publisher.websiteUrl,
+                  },
+                ]
+              : []),
+          ],
+        }
+      : column,
+  );
 
   const totalArticles = journals.reduce(
     (total, journal) => total + journal._count.articles,
@@ -87,6 +197,7 @@ export default async function PublisherDirectoryPage({
     tagline: journal.tagline,
     href: hrefs[index],
     accentColor: journal.accentColor,
+    coverUrl: journal.coverUrl,
     articleCount: journal._count.articles,
     issueCount: journal._count.issues,
     apcAmount: journal.apcAmount,
@@ -111,24 +222,41 @@ export default async function PublisherDirectoryPage({
       <header className="site-header" id="top">
         <div className="utility-bar">
           <div className="wrap utility-inner">
-            <span>Independent scholarly publishing</span>
+            <span>{utilityTagline}</span>
             <nav aria-label="Audience navigation">
-              <a href="#publish">For authors</a>
-              <a href="#about">For reviewers</a>
-              <a href="#publish">For editors</a>
-              <a className="utility-portal" href="/login?next=/admin">
-                Publisher portal
-                <svg viewBox="0 0 20 20" aria-hidden="true">
-                  <path d="M5 15 15 5M7 5h8v8" />
-                </svg>
-              </a>
+              {utilityLinks.map((link) => {
+                const href = resolveDirectoryHref(link.href, hrefTargets);
+                const portal = href.startsWith("/login");
+                return (
+                  <a
+                    className={portal ? "utility-portal" : undefined}
+                    href={href}
+                    key={`${link.label}-${link.href}`}
+                  >
+                    {link.label}
+                    {portal ? (
+                      <svg viewBox="0 0 20 20" aria-hidden="true">
+                        <path d="M5 15 15 5M7 5h8v8" />
+                      </svg>
+                    ) : null}
+                  </a>
+                );
+              })}
             </nav>
           </div>
         </div>
 
         <div className="wrap masthead">
           <a className="publisher-mark" href="#top">
-            <span className="publisher-seal">I</span>
+            {publisher?.logoUrl ? (
+              <img
+                className="publisher-seal publisher-seal-logo"
+                src={mediaHref(publisher.logoUrl) ?? ""}
+                alt=""
+              />
+            ) : (
+              <span className="publisher-seal">I</span>
+            )}
             <span className="publisher-wordmark">
               <b>Integris Scholarly</b>
               <small>Publications Limited</small>
@@ -152,19 +280,33 @@ export default async function PublisherDirectoryPage({
       </header>
 
       <main id="main">
+        {heroImages.length ? (
+          <section className="directory-hero-band" aria-label="Publisher highlights">
+            <ImageCarousel
+              images={heroImages}
+              label="Publisher highlights"
+              className="directory-hero-carousel"
+              interval={heroInterval}
+            />
+          </section>
+        ) : null}
+
         <section className="hero">
           <div className="wrap hero-grid">
             <div className="hero-copy">
-              <p className="eyebrow">The journal network</p>
+              <p className="eyebrow">{heroKicker}</p>
               <h1>
-                Research with
-                <br />
-                <em>reach.</em>
+                {publisher?.heroTitle ? (
+                  publisher.heroTitle
+                ) : (
+                  <>
+                    Research with
+                    <br />
+                    <em>reach.</em>
+                  </>
+                )}
               </h1>
-              <p className="hero-lead">
-                {publisher?.description ||
-                  "Discover scholarly journals across health, science, engineering, society, and the humanities. Find the right title, read the latest work, and submit with confidence."}
-              </p>
+              <p className="hero-lead">{heroLead}</p>
 
               <form
                 className="hero-search"
@@ -240,39 +382,27 @@ export default async function PublisherDirectoryPage({
 
         <section className="pathways" aria-label="Publishing pathway">
           <div className="wrap pathway-grid">
-            <a href="#catalogue">
-              <span className="pathway-number">01</span>
-              <span>
-                <b>Find a journal</b>
-                <small>Match your work to the right editorial home.</small>
-              </span>
-              <svg viewBox="0 0 20 20" aria-hidden="true">
-                <path d="M4 10h12M11 5l5 5-5 5" />
-              </svg>
-            </a>
-            <a href={authorsHref}>
-              <span className="pathway-number">02</span>
-              <span>
-                <b>Prepare your manuscript</b>
-                <small>Read the journal&apos;s author guidance.</small>
-              </span>
-              <svg viewBox="0 0 20 20" aria-hidden="true">
-                <path d="M4 10h12M11 5l5 5-5 5" />
-              </svg>
-            </a>
-            <a href={submitHref}>
-              <span className="pathway-number">03</span>
-              <span>
-                <b>Submit your research</b>
-                <small>Use the journal&apos;s online submission form.</small>
-              </span>
-              <svg viewBox="0 0 20 20" aria-hidden="true">
-                <path d="M4 10h12M11 5l5 5-5 5" />
-              </svg>
-            </a>
+            {pathwayCards.map((card, index) => (
+              <a
+                href={resolveDirectoryHref(card.href, hrefTargets)}
+                key={`${card.title}-${index}`}
+              >
+                <span className="pathway-number">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <span>
+                  <b>{card.title}</b>
+                  <small>{card.copy}</small>
+                </span>
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M4 10h12M11 5l5 5-5 5" />
+                </svg>
+              </a>
+            ))}
           </div>
         </section>
 
+        {showFeatured ? (
         <section className="section journal-spotlights" id="journals">
           <div className="wrap">
             <div className="section-heading">
@@ -310,27 +440,37 @@ export default async function PublisherDirectoryPage({
                     }
                   >
                     <div className="spotlight-cover">
-                      <span className="mini-cover">
-                        <span className="mini-cover-brand">
-                          Integris Scholarly Publications
+                      {journal.coverUrl ? (
+                        <span className="mini-cover mini-cover-photo">
+                          <img
+                            src={mediaHref(journal.coverUrl) ?? ""}
+                            alt=""
+                          />
                         </span>
-                        <span className="mini-cover-art" aria-hidden="true">
-                          <i />
-                          <i />
+                      ) : (
+                        <span className="mini-cover">
+                          <span className="mini-cover-brand">
+                            Integris Scholarly Publications
+                          </span>
+                          <span className="mini-cover-art" aria-hidden="true">
+                            <i />
+                            <i />
+                          </span>
+                          <span
+                            className="mini-cover-title"
+                            dangerouslySetInnerHTML={{
+                              __html:
+                                journal.coverTitle ||
+                                journal.shortName ||
+                                journal.name,
+                            }}
+                          />
+                          <span className="mini-cover-meta">
+                            {String(index + 1).padStart(2, "0")} · Journal
+                            identity
+                          </span>
                         </span>
-                        <span
-                          className="mini-cover-title"
-                          dangerouslySetInnerHTML={{
-                            __html:
-                              journal.coverTitle ||
-                              journal.shortName ||
-                              journal.name,
-                          }}
-                        />
-                        <span className="mini-cover-meta">
-                          {String(index + 1).padStart(2, "0")} · Journal identity
-                        </span>
-                      </span>
+                      )}
                     </div>
 
                     <div className="spotlight-body">
@@ -364,7 +504,9 @@ export default async function PublisherDirectoryPage({
             )}
           </div>
         </section>
+        ) : null}
 
+        {showSubjects ? (
         <section className="section subjects" id="subjects">
           <div className="wrap">
             <div className="section-heading">
@@ -410,8 +552,9 @@ export default async function PublisherDirectoryPage({
             </div>
           </div>
         </section>
+        ) : null}
 
-        {openCalls.length ? (
+        {showOpenCalls && openCalls.length ? (
           <section className="section call-band" id="calls">
             <div className="wrap">
               <div className="section-heading">
@@ -473,6 +616,7 @@ export default async function PublisherDirectoryPage({
           </section>
         ) : null}
 
+        {showCatalogue ? (
         <section className="section catalogue" id="catalogue">
           <div className="wrap">
             <div className="section-heading">
@@ -496,8 +640,9 @@ export default async function PublisherDirectoryPage({
             />
           </div>
         </section>
+        ) : null}
 
-        {latestArticles.length ? (
+        {showLatest && latestArticles.length ? (
           <section className="section latest" id="latest">
             <div className="wrap">
               <div className="section-heading">
@@ -562,6 +707,7 @@ export default async function PublisherDirectoryPage({
           </section>
         ) : null}
 
+        {showPublish ? (
         <section className="publish" id="publish">
           <div className="wrap publish-grid">
             <div className="publish-intro">
@@ -571,10 +717,7 @@ export default async function PublisherDirectoryPage({
                 <br />
                 to <em>publication.</em>
               </h2>
-              <p>
-                The network supports authors, reviewers, and editorial teams
-                through a clear, journal-led publishing process.
-              </p>
+              <p>{publishIntro}</p>
               <a className="text-link" href={submitHref}>
                 Start a submission
                 <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -584,37 +727,24 @@ export default async function PublisherDirectoryPage({
             </div>
 
             <div className="publish-options">
-              <a className="publish-card" href={authorsHref}>
-                <span>01 / Authors</span>
-                <h3>Publish your research</h3>
-                <p>
-                  Review the scope, author guidance, and submission requirements
-                  for your chosen journal.
-                </p>
-                <strong>Author guidance</strong>
-              </a>
-              <a className="publish-card" href={policiesHref}>
-                <span>02 / Reviewers</span>
-                <h3>Support rigorous review</h3>
-                <p>
-                  Read the editorial and peer-review policies that guide
-                  assessment across the network.
-                </p>
-                <strong>Review policies</strong>
-              </a>
-              <a className="publish-card" href="/login?next=/admin">
-                <span>03 / Editors</span>
-                <h3>Manage a journal</h3>
-                <p>
-                  Journal teams use the shared publisher CMS for identity,
-                  public pages, navigation, and editorial information.
-                </p>
-                <strong>Publisher portal</strong>
-              </a>
+              {publishCards.map((card, index) => (
+                <a
+                  className="publish-card"
+                  href={resolveDirectoryHref(card.href, hrefTargets)}
+                  key={`${card.title}-${index}`}
+                >
+                  <span>{card.tag}</span>
+                  <h3>{card.title}</h3>
+                  <p>{card.copy}</p>
+                  <strong>{card.cta}</strong>
+                </a>
+              ))}
             </div>
           </div>
         </section>
+        ) : null}
 
+        {showAbout ? (
         <section className="about" id="about">
           <div className="wrap about-grid">
             <div className="about-copy">
@@ -624,12 +754,7 @@ export default async function PublisherDirectoryPage({
                 <br />
                 Shared <em>standards.</em>
               </h2>
-              <p>
-                {publisherName} brings together scholarly journals under one
-                publishing platform while preserving the editorial identity of
-                each title. Journal teams control their scope, public pages,
-                navigation, and editorial information through a shared CMS.
-              </p>
+              <p>{aboutIntro}</p>
               <a className="text-link" href="#catalogue">
                 Explore the network
                 <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -639,40 +764,32 @@ export default async function PublisherDirectoryPage({
             </div>
 
             <div className="principles">
-              <article>
-                <span>01</span>
-                <h3>Journal-led identity</h3>
-                <p>
-                  Every title has a distinct discipline, editorial team, and
-                  public site, supported by one shared publishing system.
-                </p>
-              </article>
-              <article>
-                <span>02</span>
-                <h3>Clear submission routes</h3>
-                <p>
-                  Authors can move from journal discovery to guidance and online
-                  submission without losing the thread.
-                </p>
-              </article>
-              <article>
-                <span>03</span>
-                <h3>Publishing transparency</h3>
-                <p>
-                  Scope, policies, editorial information, and publication
-                  details live with each journal and remain easy to find.
-                </p>
-              </article>
+              {principles.map((principle, index) => (
+                <article key={`${principle.title}-${index}`}>
+                  <span>{String(index + 1).padStart(2, "0")}</span>
+                  <h3>{principle.title}</h3>
+                  <p>{principle.copy}</p>
+                </article>
+              ))}
             </div>
           </div>
         </section>
+        ) : null}
       </main>
 
       <footer className="site-footer">
         <div className="wrap footer-grid">
           <div className="footer-brand">
             <a className="publisher-mark" href="#top">
-              <span className="publisher-seal">I</span>
+              {publisher?.logoUrl ? (
+                <img
+                  className="publisher-seal publisher-seal-logo"
+                  src={mediaHref(publisher.logoUrl) ?? ""}
+                  alt=""
+                />
+              ) : (
+                <span className="publisher-seal">I</span>
+              )}
               <span className="publisher-wordmark">
                 <b>Integris Scholarly</b>
                 <small>Publications Limited</small>
@@ -684,40 +801,26 @@ export default async function PublisherDirectoryPage({
             </p>
           </div>
 
-          <div className="footer-column">
-            <h3>Explore</h3>
-            <a href="#journals">Featured journals</a>
-            <a href="#subjects">Browse subjects</a>
-            <a href="#catalogue">Full catalogue</a>
-            {latestArticles.length ? <a href="#latest">Latest research</a> : null}
-          </div>
-
-          <div className="footer-column">
-            <h3>Publish</h3>
-            <a href={authorsHref}>Author guidance</a>
-            <a href={submitHref}>Submit a manuscript</a>
-            <a href={policiesHref}>Policies</a>
-            <a href="#publish">Publishing process</a>
-          </div>
-
-          <div className="footer-column">
-            <h3>Platform</h3>
-            <a href="/login?next=/admin">Publisher portal</a>
-            <a href="#about">About the publisher</a>
-            {publisher?.contactEmail ? (
-              <a href={`mailto:${publisher.contactEmail}`}>Contact</a>
-            ) : null}
-            {publisher?.websiteUrl ? (
-              <a href={publisher.websiteUrl}>Publisher website</a>
-            ) : null}
-          </div>
+          {displayFooterColumns.map((column, index) => (
+            <div className="footer-column" key={`${column.title}-${index}`}>
+              <h3>{column.title}</h3>
+              {column.links.map((link, linkIndex) => (
+                <a
+                  href={resolveDirectoryHref(link.href, hrefTargets)}
+                  key={`${link.label}-${linkIndex}`}
+                >
+                  {link.label}
+                </a>
+              ))}
+            </div>
+          ))}
         </div>
 
         <div className="wrap footer-base">
           <span>
-            © {new Date().getFullYear()} {publisherName}
+            c {new Date().getFullYear()} {publisherName}
           </span>
-          <span>Research. Review. Publish.</span>
+          <span>{footerNote}</span>
           <a href="#top">Back to top ↑</a>
         </div>
       </footer>

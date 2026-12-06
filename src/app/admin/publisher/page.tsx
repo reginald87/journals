@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireStaff } from "@/lib/admin";
 import { updatePublisherSettings } from "@/lib/admin-actions";
+import { mediaHref } from "@/lib/media";
 import { getPublisher } from "@/lib/queries";
 
 export const metadata: Metadata = {
@@ -85,12 +86,24 @@ export default async function PublisherSettingsPage({
             />
           </div>
           <div className="admin-field">
-            <label htmlFor="logoUrl">Logo URL</label>
+            <label htmlFor="logoFile">Publisher logo</label>
             <input
-              id="logoUrl"
-              name="logoUrl"
-              defaultValue={publisher.logoUrl ?? ""}
+              id="logoFile"
+              name="logoFile"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
             />
+            <span className="admin-hint">
+              Square mark, 512 × 512 px recommended (PNG or WebP, up to 8 MB).
+            </span>
+            {publisher.logoUrl ? (
+              <div className="admin-media-preview">
+                <img src={mediaHref(publisher.logoUrl) ?? ""} alt="" />
+                <label className="admin-check">
+                  <input type="checkbox" name="removeLogo" /> Remove current logo
+                </label>
+              </div>
+            ) : null}
           </div>
           <div className="admin-field">
             <label htmlFor="websiteUrl">Website URL</label>

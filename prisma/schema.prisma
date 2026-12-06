@@ -135,6 +135,30 @@ model Publisher {
   primaryColor String   @default("#172b4d")
   accentColor  String   @default("#c5a45e")
   footerText   String   @default("")
+  heroImages     String  @default("[]")
+  heroKicker     String  @default("")
+  heroTitle      String  @default("")
+  heroLead       String  @default("")
+  heroInterval   Int     @default(6000)
+  seoTitle       String  @default("")
+  seoDescription String  @default("")
+  ogImage        String?
+  utilityTagline String  @default("")
+  utilityLinks   String  @default("[]")
+  pathwayCards   String  @default("[]")
+  publishIntro   String  @default("")
+  publishCards   String  @default("[]")
+  aboutIntro     String  @default("")
+  principles     String  @default("[]")
+  footerColumns  String  @default("[]")
+  footerNote     String  @default("")
+  showFeatured   Boolean @default(true)
+  showSubjects   Boolean @default(true)
+  showCatalogue  Boolean @default(true)
+  showLatest     Boolean @default(true)
+  showOpenCalls  Boolean @default(true)
+  showPublish    Boolean @default(true)
+  showAbout      Boolean @default(true)
   journals     Journal[]
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -172,6 +196,14 @@ model Journal {
   callForPapersDeadline DateTime?
   callForPapersUrl      String?
   callForPapersActive   Boolean   @default(false)
+  heroImages            String    @default("[]")
+  heroInterval          Int       @default(6000)
+  toplineNote           String    @default("")
+  heroMetrics           String    @default("[]")
+  exploreCards          String    @default("[]")
+  standards             String    @default("[]")
+  footerColumns         String    @default("[]")
+  footerNote            String    @default("")
   logoUrl          String?
   coverUrl         String?
   isPublished      Boolean   @default(false)

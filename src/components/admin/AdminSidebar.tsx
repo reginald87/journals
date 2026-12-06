@@ -43,6 +43,18 @@ export function AdminSidebar({
             Dashboard
           </Link>
           <Link
+            href="/admin/directory"
+            className={linkClass(pathname, "/admin/directory")}
+          >
+            Directory homepage
+          </Link>
+          <Link
+            href="/admin/media"
+            className={linkClass(pathname, "/admin/media")}
+          >
+            Media library
+          </Link>
+          <Link
             href="/admin/publisher"
             className={linkClass(pathname, "/admin/publisher")}
           >

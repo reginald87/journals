@@ -13,6 +13,14 @@ export const requireStaff = cache(async () => {
   return user;
 });
 
+export const requirePublisherAdmin = cache(async () => {
+  const user = await requireStaff();
+  if (!isPublisherAdmin(user.role)) {
+    redirect("/admin?error=Only%20publisher%20administrators%20can%20manage%20the%20media%20library.");
+  }
+  return user;
+});
+
 export async function getAccessibleJournals() {
   const user = await requireStaff();
 
@@ -75,6 +83,16 @@ export async function requireJournalAccess(slug: string) {
     redirect("/admin?error=You%20do%20not%20have%20access%20to%20that%20journal.");
   }
 
+  return { user, journal };
+}
+
+export async function requireJournalManagerAccess(slug: string) {
+  const { user, journal } = await requireJournalAccess(slug);
+  if (!(await isJournalManager(user, journal.id))) {
+    redirect(
+      `/admin/journals/${journal.slug}?error=Only%20journal%20managers%20can%20perform%20that%20action.`,
+    );
+  }
   return { user, journal };
 }
 

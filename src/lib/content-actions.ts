@@ -10,6 +10,7 @@ import { db } from "./db";
 import { requireJournalAccess, writeAudit } from "./admin";
 import { isScheduledPublication, normalizeDoi } from "./publishing";
 import { putSubmissionFile } from "./storage";
+import { imageFiles, saveImageFile } from "./media";
 import {
   ARTICLE_UPLOAD_EXTENSIONS,
   buildStorageKey,
@@ -259,6 +260,7 @@ export async function createIssue(formData: FormData) {
   const title = text(formData, "title");
   const isCurrent = flag(formData, "isCurrent");
   const publishedAt = dateValue(formData, "publishedAt");
+  const [coverFile] = imageFiles(formData, "coverFile");
   const issueSlug =
     slugify(text(formData, "issueSlug") || title) ||
     (volume || number ? `volume-${volume ?? "na"}-issue-${number ?? "na"}-${year}` : null);
@@ -275,7 +277,7 @@ export async function createIssue(formData: FormData) {
           number,
           title,
           description: text(formData, "description"),
-          coverUrl: optional(formData, "coverUrl"),
+          coverUrl: null,
           publishedAt,
           isCurrent,
         },
@@ -295,6 +297,22 @@ export async function createIssue(formData: FormData) {
     journalBack(journal.slug, "/issues", {
       error: "That issue slug is already in use.",
     });
+  }
+
+  if (coverFile) {
+    try {
+      const coverUrl = await saveImageFile(
+        coverFile,
+        "media/journals",
+        journal.id,
+        `issues/${issueId}`,
+      );
+      await db.issue.update({ where: { id: issueId }, data: { coverUrl } });
+    } catch (error) {
+      journalBack(journal.slug, "/issues", {
+        error: error instanceof Error ? error.message : "Cover upload failed.",
+      });
+    }
   }
 
   await writeAudit({
@@ -329,6 +347,24 @@ export async function updateIssue(formData: FormData) {
   const isCurrent = flag(formData, "isCurrent");
   const issueSlug = slugify(text(formData, "issueSlug") || title) || null;
 
+  let coverUrl = issue.coverUrl;
+  if (flag(formData, "removeCover")) coverUrl = null;
+  const [coverFile] = imageFiles(formData, "coverFile");
+  if (coverFile) {
+    try {
+      coverUrl = await saveImageFile(
+        coverFile,
+        "media/journals",
+        journal.id,
+        `issues/${issue.id}`,
+      );
+    } catch (error) {
+      journalBack(journal.slug, `/issues/${issue.id}`, {
+        error: error instanceof Error ? error.message : "Cover upload failed.",
+      });
+    }
+  }
+
   try {
     await db.$transaction(async (tx) => {
       if (isCurrent) {
@@ -347,7 +383,7 @@ export async function updateIssue(formData: FormData) {
           number,
           title,
           description: text(formData, "description"),
-          coverUrl: optional(formData, "coverUrl"),
+          coverUrl,
           publishedAt: dateValue(formData, "publishedAt"),
           isCurrent,
         },

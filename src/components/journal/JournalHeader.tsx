@@ -1,4 +1,5 @@
 import type { JournalDetail } from "@/lib/queries";
+import { mediaHref } from "@/lib/media";
 import { withBase } from "@/lib/site";
 import { JournalNav } from "./JournalNav";
 
@@ -27,12 +28,20 @@ export function JournalHeader({
       <div className="topline">
         <div className="container top-inner">
           <span>{journal.publisher.name.toUpperCase()}</span>
-          <span>{journal.discipline ? `${journal.discipline.toUpperCase()} · PEER-REVIEWED JOURNAL` : "PEER-REVIEWED SCHOLARLY JOURNAL"}</span>
+          <span>{journal.toplineNote || (journal.discipline ? `${journal.discipline.toUpperCase()} · PEER-REVIEWED JOURNAL` : "PEER-REVIEWED SCHOLARLY JOURNAL")}</span>
         </div>
       </div>
       <header className="masthead container">
         <a className="wordmark" href={homeHref} aria-label={`${journal.name} home`}>
-          <span className="seal">{journal.name.charAt(0)}</span>
+          {journal.logoUrl ? (
+            <img
+              className="seal seal-logo"
+              src={mediaHref(journal.logoUrl) ?? ""}
+              alt=""
+            />
+          ) : (
+            <span className="seal">{journal.name.charAt(0)}</span>
+          )}
           <span className="brandtext">
             <b>
               {prefix}

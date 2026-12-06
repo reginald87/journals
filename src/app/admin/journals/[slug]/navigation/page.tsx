@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
 import { requireJournalAccess } from "@/lib/admin";
-import {
-  createNavigationItem,
-  deleteNavigationItem,
-  updateNavigation,
-} from "@/lib/admin-actions";
+import { createNavigationItem } from "@/lib/admin-actions";
+import { NavigationManager } from "@/components/admin/NavigationManager";
 import { db } from "@/lib/db";
 
 export const metadata: Metadata = {
@@ -43,103 +40,21 @@ export default async function NavigationPage({
       <div className="admin-note">
         Destinations are relative to the journal home. Use an empty destination
         for Home, <code>about</code> for a page, or a full URL for an external
-        link. Visibility and order are applied to the public navigation.
+        link. Drag rows to reorder top-level items.
       </div>
 
-      <form className="admin-card" action={updateNavigation}>
-        <input type="hidden" name="journalSlug" value={journal.slug} />
-        <h2>Public navigation</h2>
-        <p>Edit the labels, destinations, order, and visibility of each item.</p>
-
-        {items.length ? (
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>Label</th>
-                <th>Destination</th>
-                <th>Order</th>
-                <th>Visible</th>
-                <th>External</th>
-                <th>
-                  <span className="sr-only">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item) => (
-                <tr key={item.id}>
-                  <td>
-                    <input
-                      name={`label:${item.id}`}
-                      defaultValue={item.label}
-                      aria-label={`Label for ${item.label}`}
-                    />
-                    {item.children.length ? (
-                      <span className="admin-table-sub">
-                        {item.children.length} child item
-                        {item.children.length === 1 ? "" : "s"}
-                      </span>
-                    ) : null}
-                  </td>
-                  <td>
-                    <input
-                      name={`href:${item.id}`}
-                      defaultValue={item.href}
-                      aria-label={`Destination for ${item.label}`}
-                    />
-                  </td>
-                  <td>
-                    <input
-                      name={`sortOrder:${item.id}`}
-                      type="number"
-                      defaultValue={item.sortOrder}
-                      aria-label={`Order for ${item.label}`}
-                      style={{ width: 70 }}
-                    />
-                  </td>
-                  <td>
-                    <input
-                      name={`visible:${item.id}`}
-                      type="checkbox"
-                      defaultChecked={item.isVisible}
-                      aria-label={`Visible: ${item.label}`}
-                    />
-                  </td>
-                  <td>
-                    <input
-                      name={`external:${item.id}`}
-                      type="checkbox"
-                      defaultChecked={item.isExternal}
-                      aria-label={`External: ${item.label}`}
-                    />
-                  </td>
-                  <td>
-                    <button
-                      className="admin-link danger"
-                      type="submit"
-                      formAction={deleteNavigationItem}
-                      name="itemId"
-                      value={item.id}
-                    >
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <p className="admin-empty">
-            No navigation items exist. Add the first item below.
-          </p>
-        )}
-
-        <div className="admin-form-actions">
-          <button className="admin-button" type="submit">
-            Save navigation
-          </button>
-        </div>
-      </form>
+      <NavigationManager
+        journalSlug={journal.slug}
+        initialItems={items.map((item) => ({
+          id: item.id,
+          label: item.label,
+          href: item.href,
+          sortOrder: item.sortOrder,
+          isVisible: item.isVisible,
+          isExternal: item.isExternal,
+          childrenCount: item.children.length,
+        }))}
+      />
 
       <form className="admin-card" action={createNavigationItem}>
         <input type="hidden" name="journalSlug" value={journal.slug} />

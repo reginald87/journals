@@ -15,6 +15,7 @@ export function JournalAdminTabs({ slug }: { slug: string }) {
     { label: "Pages", href: `${base}/pages` },
     { label: "Navigation", href: `${base}/navigation` },
     { label: "Editorial board", href: `${base}/editorial` },
+    { label: "Team", href: `${base}/team` },
   ];
 
   return (

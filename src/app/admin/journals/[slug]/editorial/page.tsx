@@ -6,6 +6,7 @@ import {
   updateEditorialMember,
 } from "@/lib/admin-actions";
 import { db } from "@/lib/db";
+import { mediaHref } from "@/lib/media";
 
 export const metadata: Metadata = {
   title: "Editorial board",
@@ -103,12 +104,25 @@ export default async function EditorialBoardAdminPage({
                       />
                     </div>
                     <div className="admin-field">
-                      <label htmlFor={`photoUrl-${member.id}`}>Photo URL</label>
+                      <label htmlFor={`photoFile-${member.id}`}>Photo</label>
                       <input
-                        id={`photoUrl-${member.id}`}
-                        name="photoUrl"
-                        defaultValue={member.photoUrl ?? ""}
+                        id={`photoFile-${member.id}`}
+                        name="photoFile"
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
                       />
+                      <span className="admin-hint">
+                        Square portrait, 800 × 800 px recommended (up to 8 MB).
+                      </span>
+                      {member.photoUrl ? (
+                        <div className="admin-media-preview">
+                          <img src={mediaHref(member.photoUrl) ?? ""} alt="" />
+                          <label className="admin-check">
+                            <input type="checkbox" name="removePhoto" /> Remove
+                            current photo
+                          </label>
+                        </div>
+                      ) : null}
                     </div>
                     <div className="admin-field">
                       <label htmlFor={`sortOrder-${member.id}`}>Sort order</label>
@@ -184,8 +198,16 @@ export default async function EditorialBoardAdminPage({
             <input id="email" name="email" type="email" />
           </div>
           <div className="admin-field">
-            <label htmlFor="photoUrl">Photo URL</label>
-            <input id="photoUrl" name="photoUrl" />
+            <label htmlFor="photoFile">Photo</label>
+            <input
+              id="photoFile"
+              name="photoFile"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
+            />
+            <span className="admin-hint">
+              Square portrait, 800 × 800 px recommended (up to 8 MB).
+            </span>
           </div>
           <div className="admin-field">
             <label htmlFor="sortOrder">Sort order</label>

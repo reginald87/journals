@@ -2,9 +2,31 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import type { JournalMemberRole } from "@prisma/client";
 import { db } from "./db";
-import { requireJournalAccess, requireStaff, writeAudit } from "./admin";
+import { requireJournalAccess, requirePublisherAdmin, requireStaff, writeAudit } from "./admin";
 import { PAYMENT_CURRENCIES } from "./payments";
+import {
+  appendImageItems,
+  imageFiles,
+  imageItemsJson,
+  parseImageItems,
+  saveImageFile,
+} from "./media";
+import {
+  footerFromText,
+  exploreFromText,
+  lines,
+  linksFromText,
+  pathwaysFromText,
+  principlesFromText,
+  publishCardsFromText,
+  standardsFromText,
+} from "./cms-content";
+
+function uploadMessage(error: unknown) {
+  return error instanceof Error ? error.message : "Image upload failed.";
+}
 
 function text(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
@@ -22,6 +44,36 @@ function flag(formData: FormData, key: string) {
 function integer(formData: FormData, key: string, fallback = 0) {
   const value = Number.parseInt(text(formData, key), 10);
   return Number.isFinite(value) ? value : fallback;
+}
+
+function percent(formData: FormData, key: string, fallback = 50) {
+  const value = Number.parseInt(text(formData, key), 10);
+  if (!Number.isFinite(value)) return fallback;
+  return Math.min(100, Math.max(0, value));
+}
+
+function applyImageMeta(
+  formData: FormData,
+  items: ReturnType<typeof parseImageItems>,
+  editableCount: number,
+) {
+  return items.map((item, index) => {
+    if (index >= editableCount) return item;
+    return {
+      ...item,
+      alt: text(formData, `alt:${index}`),
+      caption: text(formData, `caption:${index}`),
+      focalX: percent(formData, `focalX:${index}`),
+      focalY: percent(formData, `focalY:${index}`),
+    };
+  });
+}
+
+function libraryKeys(formData: FormData, field: string) {
+  return formData
+    .getAll(field)
+    .map((value) => String(value))
+    .filter((value) => value.startsWith("media/"));
 }
 
 function slugify(value: string) {
@@ -59,12 +111,28 @@ export async function updatePublisherSettings(formData: FormData) {
     redirect("/admin/publisher?error=Publisher%20name%20is%20required.");
   }
 
+  let logoUrl = publisher.logoUrl;
+  if (flag(formData, "removeLogo")) logoUrl = null;
+  const [logoFile] = imageFiles(formData, "logoFile");
+  if (logoFile) {
+    try {
+      logoUrl = await saveImageFile(
+        logoFile,
+        "media/publishers",
+        publisher.id,
+        "logo",
+      );
+    } catch (error) {
+      redirect(`/admin/publisher?error=${encodeURIComponent(uploadMessage(error))}`);
+    }
+  }
+
   await db.publisher.update({
     where: { id: publisher.id },
     data: {
       name,
       description: text(formData, "description"),
-      logoUrl: optional(formData, "logoUrl"),
+      logoUrl,
       websiteUrl: optional(formData, "websiteUrl"),
       contactEmail: optional(formData, "contactEmail"),
       primaryColor: text(formData, "primaryColor") || "#172b4d",
@@ -85,6 +153,177 @@ export async function updatePublisherSettings(formData: FormData) {
   revalidatePath("/admin");
   revalidatePath("/admin/publisher");
   redirect("/admin/publisher?saved=1");
+}
+
+export async function updateDirectorySettings(formData: FormData) {
+  const user = await requireStaff();
+  const publisher = await db.publisher.findFirst({ orderBy: { createdAt: "asc" } });
+
+  if (!publisher) {
+    redirect("/admin?error=Publisher%20record%20not%20found.");
+  }
+
+  const editableCount = parseImageItems(publisher.heroImages).length;
+  let heroImages = parseImageItems(publisher.heroImages);
+  try {
+    heroImages = await appendImageItems(
+      formData,
+      "heroFiles",
+      heroImages,
+      "media/publishers",
+      publisher.id,
+      "hero",
+    );
+  } catch (error) {
+    redirect(`/admin/directory?error=${encodeURIComponent(uploadMessage(error))}`);
+  }
+
+  for (const key of libraryKeys(formData, "heroLibraryKeys")) {
+    if (heroImages.some((image) => image.key === key)) continue;
+    heroImages.push({
+      key,
+      alt: "",
+      caption: "",
+      focalX: 50,
+      focalY: 50,
+    });
+  }
+  heroImages = applyImageMeta(formData, heroImages, editableCount);
+
+  let ogImage = publisher.ogImage;
+  if (flag(formData, "removeOgImage")) ogImage = null;
+  const [ogImageFile] = imageFiles(formData, "ogImageFile");
+  if (ogImageFile) {
+    try {
+      ogImage = await saveImageFile(
+        ogImageFile,
+        "media/publishers",
+        publisher.id,
+        "social",
+      );
+    } catch (error) {
+      redirect(`/admin/directory?error=${encodeURIComponent(uploadMessage(error))}`);
+    }
+  }
+
+  await db.publisher.update({
+    where: { id: publisher.id },
+    data: {
+      heroKicker: text(formData, "heroKicker"),
+      heroTitle: text(formData, "heroTitle"),
+      heroLead: text(formData, "heroLead"),
+      heroImages: imageItemsJson(heroImages),
+      heroInterval: integer(formData, "heroInterval", 6000),
+      seoTitle: text(formData, "seoTitle"),
+      seoDescription: text(formData, "seoDescription"),
+      ogImage,
+      utilityTagline: text(formData, "utilityTagline"),
+      utilityLinks: JSON.stringify(linksFromText(text(formData, "utilityLinks"))),
+      pathwayCards: JSON.stringify(pathwaysFromText(text(formData, "pathwayCards"))),
+      publishIntro: text(formData, "publishIntro"),
+      publishCards: JSON.stringify(publishCardsFromText(text(formData, "publishCards"))),
+      aboutIntro: text(formData, "aboutIntro"),
+      principles: JSON.stringify(principlesFromText(text(formData, "principles"))),
+      footerColumns: JSON.stringify(footerFromText(text(formData, "footerColumns"))),
+      footerNote: text(formData, "footerNote"),
+      showFeatured: flag(formData, "showFeatured"),
+      showSubjects: flag(formData, "showSubjects"),
+      showCatalogue: flag(formData, "showCatalogue"),
+      showLatest: flag(formData, "showLatest"),
+      showOpenCalls: flag(formData, "showOpenCalls"),
+      showPublish: flag(formData, "showPublish"),
+      showAbout: flag(formData, "showAbout"),
+    },
+  });
+
+  await writeAudit({
+    actorId: user.id,
+    action: "publisher.directoryUpdated",
+    entityType: "Publisher",
+    entityId: publisher.id,
+    summary: "Directory homepage updated",
+  });
+
+  revalidatePath("/");
+  revalidatePath("/admin/directory");
+  redirect("/admin/directory?saved=1");
+}
+
+export async function removePublisherHeroImage(formData: FormData) {
+  const user = await requireStaff();
+  const publisher = await db.publisher.findFirst({ orderBy: { createdAt: "asc" } });
+
+  if (!publisher) {
+    redirect("/admin?error=Publisher%20record%20not%20found.");
+  }
+
+  const index = integer(formData, "index", -1);
+  const heroImages = parseImageItems(publisher.heroImages);
+  if (index >= 0 && index < heroImages.length) {
+    heroImages.splice(index, 1);
+  }
+
+  await db.publisher.update({
+    where: { id: publisher.id },
+    data: { heroImages: imageItemsJson(heroImages) },
+  });
+
+  await writeAudit({
+    actorId: user.id,
+    action: "publisher.heroImageRemoved",
+    entityType: "Publisher",
+    entityId: publisher.id,
+    summary: "Directory hero image removed",
+  });
+
+  revalidatePath("/");
+  revalidatePath("/admin/directory");
+  redirect("/admin/directory?saved=1");
+}
+
+export async function movePublisherHeroImage(formData: FormData) {
+  const user = await requireStaff();
+  const publisher = await db.publisher.findFirst({ orderBy: { createdAt: "asc" } });
+
+  if (!publisher) {
+    redirect("/admin?error=Publisher%20record%20not%20found.");
+  }
+
+  const move = text(formData, "move");
+  const [moveIndex, moveDirection] = move.split(":");
+  const index = move
+    ? Number.parseInt(moveIndex, 10)
+    : integer(formData, "index", -1);
+  const direction = move ? moveDirection : text(formData, "direction");
+  const heroImages = parseImageItems(publisher.heroImages);
+  const target = direction === "up" ? index - 1 : index + 1;
+
+  if (
+    index >= 0 &&
+    index < heroImages.length &&
+    target >= 0 &&
+    target < heroImages.length
+  ) {
+    [heroImages[index], heroImages[target]] = [
+      heroImages[target],
+      heroImages[index],
+    ];
+    await db.publisher.update({
+      where: { id: publisher.id },
+      data: { heroImages: imageItemsJson(heroImages) },
+    });
+    await writeAudit({
+      actorId: user.id,
+      action: "publisher.heroImageMoved",
+      entityType: "Publisher",
+      entityId: publisher.id,
+      summary: `Directory hero image moved ${direction}`,
+    });
+  }
+
+  revalidatePath("/");
+  revalidatePath("/admin/directory");
+  redirect("/admin/directory?saved=1");
 }
 
 export async function updateJournalSettings(formData: FormData) {
@@ -129,6 +368,65 @@ export async function updateJournalSettings(formData: FormData) {
     });
   }
 
+  let logoUrl = journal.logoUrl;
+  if (flag(formData, "removeLogo")) logoUrl = null;
+  const [logoFile] = imageFiles(formData, "logoFile");
+  if (logoFile) {
+    try {
+      logoUrl = await saveImageFile(
+        logoFile,
+        "media/journals",
+        journal.id,
+        "logo",
+      );
+    } catch (error) {
+      journalBack(journal.slug, "", { error: uploadMessage(error) });
+    }
+  }
+
+  let coverUrl = journal.coverUrl;
+  if (flag(formData, "removeCover")) coverUrl = null;
+  const [coverFile] = imageFiles(formData, "coverFile");
+  if (coverFile) {
+    try {
+      coverUrl = await saveImageFile(
+        coverFile,
+        "media/journals",
+        journal.id,
+        "cover",
+      );
+    } catch (error) {
+      journalBack(journal.slug, "", { error: uploadMessage(error) });
+    }
+  }
+
+  const editableCount = parseImageItems(journal.heroImages).length;
+  let heroImages = parseImageItems(journal.heroImages);
+  try {
+    heroImages = await appendImageItems(
+      formData,
+      "heroFiles",
+      heroImages,
+      "media/journals",
+      journal.id,
+      "hero",
+    );
+  } catch (error) {
+    journalBack(journal.slug, "", { error: uploadMessage(error) });
+  }
+
+  for (const key of libraryKeys(formData, "heroLibraryKeys")) {
+    if (heroImages.some((image) => image.key === key)) continue;
+    heroImages.push({
+      key,
+      alt: "",
+      caption: "",
+      focalX: 50,
+      focalY: 50,
+    });
+  }
+  heroImages = applyImageMeta(formData, heroImages, editableCount);
+
   try {
     await db.journal.update({
       where: { id: journal.id },
@@ -161,8 +459,16 @@ export async function updateJournalSettings(formData: FormData) {
         callForPapersDeadline,
         callForPapersUrl: optional(formData, "callForPapersUrl"),
         callForPapersActive: flag(formData, "callForPapersActive"),
-        logoUrl: optional(formData, "logoUrl"),
-        coverUrl: optional(formData, "coverUrl"),
+        heroImages: imageItemsJson(heroImages),
+        heroInterval: integer(formData, "heroInterval", 6000),
+        toplineNote: text(formData, "toplineNote"),
+        heroMetrics: JSON.stringify(lines(text(formData, "heroMetrics"))),
+        exploreCards: JSON.stringify(exploreFromText(text(formData, "exploreCards"))),
+        standards: JSON.stringify(standardsFromText(text(formData, "standards"))),
+        footerColumns: JSON.stringify(footerFromText(text(formData, "footerColumns"))),
+        footerNote: text(formData, "footerNote"),
+        logoUrl,
+        coverUrl,
         isPublished: flag(formData, "isPublished"),
         isFeatured: flag(formData, "isFeatured"),
         sortOrder: integer(formData, "sortOrder"),
@@ -186,6 +492,74 @@ export async function updateJournalSettings(formData: FormData) {
   refreshJournal(journal.slug);
   if (newSlug !== journal.slug) refreshJournal(newSlug);
   redirect(`/admin/journals/${newSlug}?saved=1`);
+}
+
+export async function removeJournalHeroImage(formData: FormData) {
+  const slug = text(formData, "journalSlug");
+  const { user, journal } = await requireJournalAccess(slug);
+  const index = integer(formData, "index", -1);
+  const heroImages = parseImageItems(journal.heroImages);
+
+  if (index >= 0 && index < heroImages.length) {
+    heroImages.splice(index, 1);
+  }
+
+  await db.journal.update({
+    where: { id: journal.id },
+    data: { heroImages: imageItemsJson(heroImages) },
+  });
+
+  await writeAudit({
+    journalId: journal.id,
+    actorId: user.id,
+    action: "journal.heroImageRemoved",
+    entityType: "Journal",
+    entityId: journal.id,
+    summary: `Hero image removed for ${journal.name}`,
+  });
+
+  refreshJournal(journal.slug);
+  journalBack(journal.slug, "", { saved: "Hero image removed." });
+}
+
+export async function moveJournalHeroImage(formData: FormData) {
+  const slug = text(formData, "journalSlug");
+  const { user, journal } = await requireJournalAccess(slug);
+  const move = text(formData, "move");
+  const [moveIndex, moveDirection] = move.split(":");
+  const index = move
+    ? Number.parseInt(moveIndex, 10)
+    : integer(formData, "index", -1);
+  const direction = move ? moveDirection : text(formData, "direction");
+  const heroImages = parseImageItems(journal.heroImages);
+  const target = direction === "up" ? index - 1 : index + 1;
+
+  if (
+    index >= 0 &&
+    index < heroImages.length &&
+    target >= 0 &&
+    target < heroImages.length
+  ) {
+    [heroImages[index], heroImages[target]] = [
+      heroImages[target],
+      heroImages[index],
+    ];
+    await db.journal.update({
+      where: { id: journal.id },
+      data: { heroImages: imageItemsJson(heroImages) },
+    });
+    await writeAudit({
+      journalId: journal.id,
+      actorId: user.id,
+      action: "journal.heroImageMoved",
+      entityType: "Journal",
+      entityId: journal.id,
+      summary: `Hero image moved ${direction} for ${journal.name}`,
+    });
+  }
+
+  refreshJournal(journal.slug);
+  journalBack(journal.slug, "", { saved: "Hero image order updated." });
 }
 
 export async function createJournalPage(formData: FormData) {
@@ -425,6 +799,21 @@ export async function createEditorialMember(formData: FormData) {
     });
   }
 
+  let photoUrl: string | null = null;
+  const [photoFile] = imageFiles(formData, "photoFile");
+  if (photoFile) {
+    try {
+      photoUrl = await saveImageFile(
+        photoFile,
+        "media/journals",
+        journal.id,
+        "editorial",
+      );
+    } catch (error) {
+      journalBack(journal.slug, "/editorial", { error: uploadMessage(error) });
+    }
+  }
+
   const member = await db.editorialMember.create({
     data: {
       journalId: journal.id,
@@ -433,7 +822,7 @@ export async function createEditorialMember(formData: FormData) {
       affiliation: text(formData, "affiliation"),
       bio: text(formData, "bio"),
       email: optional(formData, "email"),
-      photoUrl: optional(formData, "photoUrl"),
+      photoUrl,
       sortOrder: integer(formData, "sortOrder"),
       isVisible: flag(formData, "isVisible"),
     },
@@ -472,6 +861,22 @@ export async function updateEditorialMember(formData: FormData) {
     });
   }
 
+  let photoUrl = member.photoUrl;
+  if (flag(formData, "removePhoto")) photoUrl = null;
+  const [photoFile] = imageFiles(formData, "photoFile");
+  if (photoFile) {
+    try {
+      photoUrl = await saveImageFile(
+        photoFile,
+        "media/journals",
+        journal.id,
+        "editorial",
+      );
+    } catch (error) {
+      journalBack(journal.slug, "/editorial", { error: uploadMessage(error) });
+    }
+  }
+
   await db.editorialMember.update({
     where: { id: member.id },
     data: {
@@ -480,7 +885,7 @@ export async function updateEditorialMember(formData: FormData) {
       affiliation: text(formData, "affiliation"),
       bio: text(formData, "bio"),
       email: optional(formData, "email"),
-      photoUrl: optional(formData, "photoUrl"),
+      photoUrl,
       sortOrder: integer(formData, "sortOrder"),
       isVisible: flag(formData, "isVisible"),
     },
@@ -524,4 +929,282 @@ export async function deleteEditorialMember(formData: FormData) {
 
   refreshJournal(journal.slug);
   journalBack(journal.slug, "/editorial", { saved: "Editorial member deleted." });
+}
+
+const JOURNAL_MEMBER_ROLES = ["MANAGER", "EDITOR", "SECTION_EDITOR", "REVIEWER", "AUTHOR"] as const;
+
+function memberRole(value: string): JournalMemberRole {
+  if ((JOURNAL_MEMBER_ROLES as readonly string[]).includes(value)) {
+    return value as JournalMemberRole;
+  }
+  return "AUTHOR";
+}
+
+export async function createJournal(formData: FormData) {
+  const user = await requirePublisherAdmin();
+  const publisher = await db.publisher.findFirst({ orderBy: { createdAt: "asc" } });
+  if (!publisher) redirect("/admin?error=Publisher%20record%20not%20found.");
+
+  const name = text(formData, "name");
+  const slug = slugify(text(formData, "slug") || name);
+  const subdomain = slugify(text(formData, "subdomain") || slug);
+  const shortName = text(formData, "shortName");
+  const discipline = text(formData, "discipline");
+
+  if (!name || !slug || !subdomain) {
+    redirect("/admin/journals/new?error=Name%2C%20slug%2C%20and%20subdomain%20are%20required.");
+  }
+
+  let journal;
+  try {
+    journal = await db.journal.create({
+      data: {
+        publisherId: publisher.id,
+        name,
+        shortName,
+        slug,
+        subdomain,
+        tagline: text(formData, "tagline"),
+        description: text(formData, "description"),
+        discipline,
+        contactEmail: optional(formData, "contactEmail"),
+        heroKicker: text(formData, "heroKicker") || "Scholarly research",
+        heroTitle: text(formData, "heroTitle"),
+        heroSubtitle: text(formData, "heroSubtitle"),
+        accentColor: text(formData, "accentColor") || "#c5a45e",
+        backgroundColor: text(formData, "backgroundColor") || "#172b4d",
+        isPublished: false,
+        isFeatured: false,
+        sortOrder: integer(formData, "sortOrder"),
+      },
+    });
+  } catch {
+    redirect("/admin/journals/new?error=That%20slug%20or%20subdomain%20is%20already%20in%20use.");
+  }
+
+  await writeAudit({
+    journalId: journal.id,
+    actorId: user.id,
+    action: "journal.created",
+    entityType: "Journal",
+    entityId: journal.id,
+    summary: `Journal created: ${name}`,
+  });
+
+  revalidatePath("/");
+  revalidatePath("/admin");
+  redirect(`/admin/journals/${journal.slug}?saved=1`);
+}
+
+export async function cloneJournal(formData: FormData) {
+  const user = await requirePublisherAdmin();
+  const sourceSlug = text(formData, "sourceSlug");
+  const source = await db.journal.findUnique({ where: { slug: sourceSlug } });
+  if (!source) redirect("/admin/journals/new?error=Source%20journal%20not%20found.");
+
+  const name = text(formData, "name") || `${source.name} (copy)`;
+  const slug = slugify(text(formData, "slug") || `${source.slug}-copy`);
+  const subdomain = slugify(text(formData, "subdomain") || `${source.subdomain}-copy`);
+
+  if (!name || !slug || !subdomain) {
+    redirect("/admin/journals/new?error=Name%2C%20slug%2C%20and%20subdomain%20are%20required.");
+  }
+
+  let journal;
+  try {
+    journal = await db.journal.create({
+      data: {
+        publisherId: source.publisherId,
+        name,
+        shortName: source.shortName,
+        coverTitle: source.coverTitle,
+        slug,
+        subdomain,
+        tagline: source.tagline,
+        description: source.description,
+        issn: null,
+        eissn: null,
+        discipline: source.discipline,
+        frequency: source.frequency,
+        accessModel: source.accessModel,
+        peerReviewModel: source.peerReviewModel,
+        contactEmail: source.contactEmail,
+        submissionEmail: source.submissionEmail,
+        heroKicker: source.heroKicker,
+        heroTitle: source.heroTitle,
+        heroSubtitle: source.heroSubtitle,
+        accentColor: source.accentColor,
+        backgroundColor: source.backgroundColor,
+        apcAmount: source.apcAmount,
+        apcCurrency: source.apcCurrency,
+        apcDescription: source.apcDescription,
+        callForPapersTitle: "",
+        callForPapersSummary: "",
+        callForPapersDeadline: null,
+        callForPapersUrl: null,
+        callForPapersActive: false,
+        heroImages: source.heroImages,
+        heroInterval: source.heroInterval,
+        toplineNote: source.toplineNote,
+        heroMetrics: source.heroMetrics,
+        exploreCards: source.exploreCards,
+        standards: source.standards,
+        footerColumns: source.footerColumns,
+        footerNote: source.footerNote,
+        logoUrl: source.logoUrl,
+        coverUrl: source.coverUrl,
+        isPublished: false,
+        isFeatured: false,
+        sortOrder: source.sortOrder + 1,
+      },
+    });
+  } catch {
+    redirect("/admin/journals/new?error=That%20slug%20or%20subdomain%20is%20already%20in%20use.");
+  }
+
+  await writeAudit({
+    journalId: journal.id,
+    actorId: user.id,
+    action: "journal.cloned",
+    entityType: "Journal",
+    entityId: journal.id,
+    summary: `Journal cloned from ${source.name} as ${name}`,
+  });
+
+  revalidatePath("/");
+  revalidatePath("/admin");
+  redirect(`/admin/journals/${journal.slug}?saved=1`);
+}
+
+export async function deleteJournal(formData: FormData) {
+  const user = await requirePublisherAdmin();
+  const slug = text(formData, "journalSlug");
+  const journal = await db.journal.findUnique({ where: { slug } });
+  if (!journal) redirect("/admin?error=Journal%20not%20found.");
+
+  await db.journal.delete({ where: { id: journal.id } });
+
+  await writeAudit({
+    actorId: user.id,
+    action: "journal.deleted",
+    entityType: "Journal",
+    entityId: journal.id,
+    summary: `Journal deleted: ${journal.name}`,
+  });
+
+  revalidatePath("/");
+  revalidatePath("/admin");
+  redirect("/admin?saved=1");
+}
+
+export async function createJournalMember(formData: FormData) {
+  const slug = text(formData, "journalSlug");
+  const { user, journal } = await requireJournalAccess(slug);
+  const email = text(formData, "email").toLowerCase();
+  const role = memberRole(text(formData, "role"));
+  const title = text(formData, "title");
+
+  if (!email) {
+    journalBack(journal.slug, "/team", { error: "Member email is required." });
+  }
+
+  const targetUser = await db.user.findUnique({ where: { email } });
+  if (!targetUser) {
+    journalBack(journal.slug, "/team", { error: "No user account found for that email." });
+  }
+
+  await db.journalMember.upsert({
+    where: { journalId_userId: { journalId: journal.id, userId: targetUser.id } },
+    create: {
+      journalId: journal.id,
+      userId: targetUser.id,
+      role,
+      title,
+      isActive: flag(formData, "isActive"),
+    },
+    update: { role, title, isActive: flag(formData, "isActive") },
+  });
+
+  await writeAudit({
+    journalId: journal.id,
+    actorId: user.id,
+    action: "journal.memberSaved",
+    entityType: "JournalMember",
+    entityId: `${journal.id}:${targetUser.id}`,
+    summary: `Journal member saved: ${email} (${role})`,
+  });
+
+  refreshJournal(journal.slug);
+  journalBack(journal.slug, "/team", { saved: "Journal member saved." });
+}
+
+export async function deleteJournalMember(formData: FormData) {
+  const slug = text(formData, "journalSlug");
+  const userId = text(formData, "userId");
+  const { user, journal } = await requireJournalAccess(slug);
+
+  const member = await db.journalMember.findUnique({
+    where: { journalId_userId: { journalId: journal.id, userId } },
+    include: { user: { select: { email: true } } },
+  });
+  if (!member) {
+    journalBack(journal.slug, "/team", { error: "Membership not found." });
+  }
+
+  await db.journalMember.delete({
+    where: { journalId_userId: { journalId: journal.id, userId } },
+  });
+
+  await writeAudit({
+    journalId: journal.id,
+    actorId: user.id,
+    action: "journal.memberDeleted",
+    entityType: "JournalMember",
+    entityId: `${journal.id}:${userId}`,
+    summary: `Journal member removed: ${member.user.email}`,
+  });
+
+  refreshJournal(journal.slug);
+  journalBack(journal.slug, "/team", { saved: "Journal member removed." });
+}
+
+export async function reorderNavigation(formData: FormData) {
+  const slug = text(formData, "journalSlug");
+  const { user, journal } = await requireJournalAccess(slug);
+  const orderRaw = text(formData, "order");
+  let ids: string[] = [];
+  try {
+    const parsed = JSON.parse(orderRaw);
+    if (Array.isArray(parsed)) ids = parsed.filter((v): v is string => typeof v === "string");
+  } catch {
+    journalBack(journal.slug, "/navigation", { error: "Invalid navigation order." });
+  }
+
+  const items = await db.navigationItem.findMany({
+    where: { journalId: journal.id, parentId: null },
+    select: { id: true },
+  });
+  const valid = new Set(items.map((item) => item.id));
+  const ordered = ids.filter((id) => valid.has(id));
+  for (const item of items) {
+    if (!ordered.includes(item.id)) ordered.push(item.id);
+  }
+
+  await db.$transaction(
+    ordered.map((id, index) =>
+      db.navigationItem.update({ where: { id }, data: { sortOrder: index } }),
+    ),
+  );
+
+  await writeAudit({
+    journalId: journal.id,
+    actorId: user.id,
+    action: "navigation.reordered",
+    entityType: "NavigationItem",
+    entityId: journal.id,
+    summary: "Journal navigation reordered",
+  });
+
+  refreshJournal(journal.slug);
+  journalBack(journal.slug, "/navigation", { saved: "Navigation order saved." });
 }

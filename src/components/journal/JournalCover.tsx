@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { JournalDetail } from "@/lib/queries";
+import { mediaHref } from "@/lib/media";
 
 function abbreviation(name: string) {
   return name
@@ -160,7 +161,15 @@ export function JournalCover({
             <span className="cover-number">{number}</span>
           </div>
           <div className="cover-art">
-            <CoverMotif seed={seed} />
+            {journal.coverUrl ? (
+              <img
+                className="cover-image"
+                src={mediaHref(journal.coverUrl) ?? ""}
+                alt={`${journal.name} cover`}
+              />
+            ) : (
+              <CoverMotif seed={seed} />
+            )}
           </div>
           <div
             className="cover-title"

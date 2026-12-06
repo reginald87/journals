@@ -19,15 +19,18 @@ export function Carousel({
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: true, end: false });
+  const [progress, setProgress] = useState(0);
 
   const updateEdges = useCallback(() => {
     const track = trackRef.current;
     if (!track) return;
 
+    const max = track.scrollWidth - track.clientWidth;
     setEdges({
       start: track.scrollLeft <= 2,
       end: track.scrollLeft + track.clientWidth >= track.scrollWidth - 2,
     });
+    setProgress(max <= 0 ? 1 : Math.min(1, Math.max(0, track.scrollLeft / max)));
   }, []);
 
   useEffect(() => {
@@ -79,7 +82,19 @@ export function Carousel({
         {children}
       </div>
       <div className="carousel-controls">
-        <span>Scroll to explore</span>
+        <div className="carousel-progress" aria-hidden="true">
+          <span className="carousel-progress-label">Scroll to explore</span>
+          <span className="carousel-progress-track">
+            <span
+              className="carousel-progress-fill"
+              style={{ width: `${Math.round(progress * 100)}%` }}
+            />
+            <span
+              className="carousel-progress-knob"
+              style={{ left: `${Math.round(progress * 100)}%` }}
+            />
+          </span>
+        </div>
         <div className="carousel-buttons">
           <button
             type="button"

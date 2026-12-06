@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type CSSProperties } from "react";
 import { formatMoney } from "@/lib/money";
+import { mediaHref } from "@/lib/image-url";
 
 export type DirectoryJournal = {
   id: string;
@@ -13,6 +14,7 @@ export type DirectoryJournal = {
   tagline: string;
   href: string;
   accentColor: string;
+  coverUrl: string | null;
   articleCount: number;
   issueCount: number;
   apcAmount: number | null;
@@ -101,16 +103,26 @@ export function JournalDirectory({
               }
             >
               <span className="directory-cover" aria-hidden="true">
-                <span className="directory-cover-book">
-                  <span
-                    className="directory-cover-title"
-                    dangerouslySetInnerHTML={{
-                      __html:
-                        journal.coverTitle ||
-                        journal.shortName ||
-                        journal.name,
-                    }}
-                  />
+                <span
+                  className={`directory-cover-book${journal.coverUrl ? " has-image" : ""}`}
+                >
+                  {journal.coverUrl ? (
+                    <img
+                      className="directory-cover-image"
+                      src={mediaHref(journal.coverUrl) ?? ""}
+                      alt=""
+                    />
+                  ) : (
+                    <span
+                      className="directory-cover-title"
+                      dangerouslySetInnerHTML={{
+                        __html:
+                          journal.coverTitle ||
+                          journal.shortName ||
+                          journal.name,
+                      }}
+                    />
+                  )}
                 </span>
               </span>
               <span className="directory-index">

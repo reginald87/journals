@@ -58,6 +58,9 @@ export default async function AdminDashboardPage({
           </p>
         </div>
         <div className="admin-actions">
+          <Link className="admin-button secondary" href="/admin/journals/new">
+            New journal
+          </Link>
           <Link className="admin-button secondary" href="/admin/publisher">
             Publisher settings
           </Link>

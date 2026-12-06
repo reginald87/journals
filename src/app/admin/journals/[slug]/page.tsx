@@ -1,10 +1,39 @@
 import type { Metadata } from "next";
 import { requireJournalAccess } from "@/lib/admin";
-import { updateJournalSettings } from "@/lib/admin-actions";
+import {
+  deleteJournal,
+  moveJournalHeroImage,
+  removeJournalHeroImage,
+  updateJournalSettings,
+} from "@/lib/admin-actions";
+import {
+  DEFAULT_JOURNAL_EXPLORE,
+  DEFAULT_JOURNAL_FOOTER,
+  DEFAULT_JOURNAL_FOOTER_NOTE,
+  DEFAULT_JOURNAL_STANDARDS,
+  exploreToText,
+  footerToText,
+  parseExploreCards,
+  parseFooterColumns,
+  parseStandards,
+  parseStringList,
+  standardsToText,
+} from "@/lib/cms-content";
+import { mediaHref, parseImageItems } from "@/lib/media";
+import { listStorageFiles } from "@/lib/storage";
 
 export const metadata: Metadata = {
   title: "Journal settings",
 };
+
+function textLines<T>(
+  value: string | null,
+  parse: (input: string | null | undefined) => T[],
+  serialize: (items: T[]) => string,
+  fallback: T[],
+) {
+  return serialize(value ? parse(value) : fallback);
+}
 
 export default async function JournalSettingsPage({
   params,
@@ -13,6 +42,11 @@ export default async function JournalSettingsPage({
   const { slug } = await params;
   const query = await searchParams;
   const { journal } = await requireJournalAccess(slug);
+  const [heroImages, libraryFiles] = await Promise.all([
+    Promise.resolve(parseImageItems(journal.heroImages)),
+    listStorageFiles("media"),
+  ]);
+  const heroMetrics = parseStringList(journal.heroMetrics);
 
   return (
     <>
@@ -34,6 +68,7 @@ export default async function JournalSettingsPage({
 
       <form className="admin-card" action={updateJournalSettings}>
         <input type="hidden" name="slug" value={journal.slug} />
+        <input type="hidden" name="journalSlug" value={journal.slug} />
         <h2>Identity and publication details</h2>
         <p>
           These settings drive the public journal site, metadata, and the
@@ -308,19 +343,260 @@ export default async function JournalSettingsPage({
             </span>
           </div>
           <div className="admin-field">
-            <label htmlFor="logoUrl">Logo URL</label>
+            <label htmlFor="logoFile">Journal logo</label>
             <input
-              id="logoUrl"
-              name="logoUrl"
-              defaultValue={journal.logoUrl ?? ""}
+              id="logoFile"
+              name="logoFile"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
             />
+            <span className="admin-hint">
+              Square mark, 512 × 512 px recommended (PNG or WebP, up to 8 MB).
+            </span>
+            {journal.logoUrl ? (
+              <div className="admin-media-preview">
+                <img src={mediaHref(journal.logoUrl) ?? ""} alt="" />
+                <label className="admin-check">
+                  <input type="checkbox" name="removeLogo" /> Remove current logo
+                </label>
+              </div>
+            ) : null}
           </div>
           <div className="admin-field">
-            <label htmlFor="coverUrl">Cover image URL</label>
+            <label htmlFor="coverFile">Cover image</label>
             <input
-              id="coverUrl"
-              name="coverUrl"
-              defaultValue={journal.coverUrl ?? ""}
+              id="coverFile"
+              name="coverFile"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
+            />
+            <span className="admin-hint">
+              Portrait cover, 1200 × 1600 px (3:4) recommended, up to 8 MB.
+            </span>
+            {journal.coverUrl ? (
+              <div className="admin-media-preview">
+                <img src={mediaHref(journal.coverUrl) ?? ""} alt="" />
+                <label className="admin-check">
+                  <input type="checkbox" name="removeCover" /> Remove current cover
+                </label>
+              </div>
+            ) : null}
+          </div>
+          <div className="admin-field">
+            <label htmlFor="heroInterval">Hero slide duration (ms)</label>
+            <input
+              id="heroInterval"
+              name="heroInterval"
+              type="number"
+              min="2000"
+              step="500"
+              defaultValue={journal.heroInterval}
+            />
+          </div>
+          <div className="admin-field full">
+            <label htmlFor="toplineNote">Masthead note</label>
+            <input
+              id="toplineNote"
+              name="toplineNote"
+              defaultValue={journal.toplineNote}
+              placeholder="Shown in the thin strip above the journal header."
+            />
+          </div>
+          <div className="admin-field full">
+            <label htmlFor="heroFiles">Hero carousel images</label>
+            <input
+              id="heroFiles"
+              name="heroFiles"
+              type="file"
+              multiple
+              accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
+            />
+            <span className="admin-hint">
+              Portrait banners, 1200 × 1500 px (4:5) recommended, up to 8 MB
+              each. Uploaded images replace the generative cover in the journal
+              hero carousel.
+            </span>
+            {heroImages.length ? (
+              <div className="admin-media-grid">
+                {heroImages.map((image, index) => (
+                  <figure className="admin-media-item" key={image.key}>
+                    <img
+                      src={mediaHref(image.key) ?? ""}
+                      alt=""
+                      style={{
+                        objectPosition: `${image.focalX}% ${image.focalY}%`,
+                      }}
+                    />
+                    <figcaption>
+                      <span className="admin-hint">
+                        Slide {index + 1} of {heroImages.length}
+                      </span>
+                      <div className="admin-inline-actions">
+                        <button
+                          className="admin-button secondary"
+                          type="submit"
+                          name="move"
+                          value={`${index}:up`}
+                          formAction={moveJournalHeroImage}
+                          formNoValidate
+                          disabled={index === 0}
+                        >
+                          Move up
+                        </button>
+                        <button
+                          className="admin-button secondary"
+                          type="submit"
+                          name="move"
+                          value={`${index}:down`}
+                          formAction={moveJournalHeroImage}
+                          formNoValidate
+                          disabled={index === heroImages.length - 1}
+                        >
+                          Move down
+                        </button>
+                        <button
+                          className="admin-button secondary"
+                          type="submit"
+                          name="index"
+                          value={index}
+                          formAction={removeJournalHeroImage}
+                          formNoValidate
+                        >
+                          Remove
+                        </button>
+                      </div>
+                      <label>
+                        Alt text
+                        <input name={`alt:${index}`} defaultValue={image.alt} />
+                      </label>
+                      <label>
+                        Caption
+                        <input
+                          name={`caption:${index}`}
+                          defaultValue={image.caption}
+                        />
+                      </label>
+                      <div className="admin-focal-row">
+                        <label>
+                          Focal X (%)
+                          <input
+                            name={`focalX:${index}`}
+                            type="number"
+                            min="0"
+                            max="100"
+                            defaultValue={image.focalX}
+                          />
+                        </label>
+                        <label>
+                          Focal Y (%)
+                          <input
+                            name={`focalY:${index}`}
+                            type="number"
+                            min="0"
+                            max="100"
+                            defaultValue={image.focalY}
+                          />
+                        </label>
+                      </div>
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            ) : null}
+          </div>
+          {libraryFiles.length ? (
+            <div className="admin-field full">
+              <label>Add from media library</label>
+              <span className="admin-hint">
+                Tick one or more existing assets to append them to the hero.
+              </span>
+              <div className="admin-library-picker">
+                {libraryFiles.map((file) => (
+                  <label className="admin-library-option" key={file.key}>
+                    <input
+                      type="checkbox"
+                      name="heroLibraryKeys"
+                      value={file.key}
+                    />
+                    <img src={mediaHref(file.key) ?? ""} alt="" />
+                    <span>{file.key}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          <div className="admin-field full">
+            <label htmlFor="heroMetrics">Hero metrics</label>
+            <textarea
+              id="heroMetrics"
+              name="heroMetrics"
+              rows={4}
+              defaultValue={heroMetrics.join("\n")}
+              placeholder={"One metric per line, e.g. Peer-reviewed\nOpen access"}
+            />
+            <span className="admin-hint">
+              Short facts shown in the hero strip. Leave blank to hide the strip.
+            </span>
+          </div>
+          <div className="admin-field full">
+            <label htmlFor="exploreCards">Explore cards</label>
+            <textarea
+              id="exploreCards"
+              name="exploreCards"
+              rows={6}
+              defaultValue={textLines(
+                journal.exploreCards,
+                parseExploreCards,
+                exploreToText,
+                DEFAULT_JOURNAL_EXPLORE,
+              )}
+            />
+            <span className="admin-hint">
+              One card per line as <code>Tag | title | copy | href</code>.
+            </span>
+          </div>
+          <div className="admin-field full">
+            <label htmlFor="standards">Editorial standards</label>
+            <textarea
+              id="standards"
+              name="standards"
+              rows={6}
+              defaultValue={textLines(
+                journal.standards,
+                parseStandards,
+                standardsToText,
+                DEFAULT_JOURNAL_STANDARDS,
+              )}
+            />
+            <span className="admin-hint">
+              One standard per line as <code>Title | copy</code>.
+            </span>
+          </div>
+          <div className="admin-field full">
+            <label htmlFor="footerColumns">Footer columns</label>
+            <textarea
+              id="footerColumns"
+              name="footerColumns"
+              rows={12}
+              defaultValue={textLines(
+                journal.footerColumns,
+                parseFooterColumns,
+                footerToText,
+                DEFAULT_JOURNAL_FOOTER,
+              )}
+            />
+            <span className="admin-hint">
+              Columns are separated by a blank line. The first line is the column
+              title; links follow as <code>Label | href</code>.
+            </span>
+          </div>
+          <div className="admin-field full">
+            <label htmlFor="footerNote">Footer note</label>
+            <input
+              id="footerNote"
+              name="footerNote"
+              defaultValue={journal.footerNote}
+              placeholder={DEFAULT_JOURNAL_FOOTER_NOTE}
             />
           </div>
           <div className="admin-field full">
@@ -357,6 +633,20 @@ export default async function JournalSettingsPage({
           <span className="admin-hint">
             Changing the slug or subdomain changes the public address.
           </span>
+        </div>
+      </form>
+
+      <form className="admin-card admin-card-danger" action={deleteJournal}>
+        <input type="hidden" name="journalSlug" value={journal.slug} />
+        <h2>Delete journal</h2>
+        <p>
+          Permanently removes this journal and its related content. This cannot
+          be undone.
+        </p>
+        <div className="admin-form-actions">
+          <button className="admin-button danger" type="submit">
+            Delete journal
+          </button>
         </div>
       </form>
     </>

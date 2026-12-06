@@ -7,6 +7,7 @@ import { ScrollReveal } from "@/components/journal/ScrollReveal";
 import { readableAccent, readableInk } from "@/lib/color";
 import { getJournalContext } from "@/lib/journal-context";
 import { getCurrentIssue } from "@/lib/queries";
+import { mediaHref, parseImageItems } from "@/lib/media";
 import "../journal.css";
 
 export const dynamic = "force-dynamic";
@@ -23,35 +24,37 @@ export async function generateMetadata({
     return { title: "Journal not found" };
   }
 
+  const seoTitle = context.journal.heroTitle;
+  const seoDescription =
+    context.journal.heroSubtitle ||
+    context.journal.description ||
+    context.journal.tagline ||
+    "A scholarly journal published by Integris Scholarly Publications Limited.";
+  const heroImages = parseImageItems(context.journal.heroImages);
+  const ogImage = mediaHref(heroImages[0]?.key);
+
   return {
     title: {
       default: context.journal.name,
-      template: `%s � ${context.journal.name}`,
+      template: `%s — ${context.journal.name}`,
     },
-    description:
-      context.journal.description ||
-      context.journal.tagline ||
-      "A scholarly journal published by Integris Scholarly Publications Limited.",
+    description: seoDescription,
     alternates: {
       canonical: `/journals/${context.journal.slug}`,
     },
     openGraph: {
-      title: context.journal.name,
-      description:
-        context.journal.description ||
-        context.journal.tagline ||
-        "A scholarly journal published by Integris Scholarly Publications Limited.",
+      title: seoTitle || context.journal.name,
+      description: seoDescription,
       url: `/journals/${context.journal.slug}`,
       siteName: context.journal.publisher.name,
       type: "website",
+      images: ogImage ? [ogImage] : undefined,
     },
     twitter: {
-      card: "summary",
-      title: context.journal.name,
-      description:
-        context.journal.description ||
-        context.journal.tagline ||
-        "A scholarly journal published by Integris Scholarly Publications Limited.",
+      card: ogImage ? "summary_large_image" : "summary",
+      title: seoTitle || context.journal.name,
+      description: seoDescription,
+      images: ogImage ? [ogImage] : undefined,
     },
   };
 }

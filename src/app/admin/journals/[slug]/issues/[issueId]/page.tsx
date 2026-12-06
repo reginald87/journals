@@ -5,6 +5,7 @@ import { requireJournalAccess } from "@/lib/admin";
 import { assignArticleToIssue, deleteIssue, updateIssue } from "@/lib/content-actions";
 import { db } from "@/lib/db";
 import { isScheduledPublication } from "@/lib/publishing";
+import { mediaHref } from "@/lib/media";
 
 export const metadata: Metadata = {
   title: "Edit issue",
@@ -152,12 +153,24 @@ export default async function EditIssuePage({
             />
           </div>
           <div className="admin-field">
-            <label htmlFor="coverUrl">Cover image URL</label>
+            <label htmlFor="coverFile">Cover image</label>
             <input
-              id="coverUrl"
-              name="coverUrl"
-              defaultValue={issue.coverUrl ?? ""}
+              id="coverFile"
+              name="coverFile"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
             />
+            <span className="admin-hint">
+              Portrait cover, 1200 × 1600 px (3:4) recommended, up to 8 MB.
+            </span>
+            {issue.coverUrl ? (
+              <div className="admin-media-preview">
+                <img src={mediaHref(issue.coverUrl) ?? ""} alt="" />
+                <label className="admin-check">
+                  <input type="checkbox" name="removeCover" /> Remove current cover
+                </label>
+              </div>
+            ) : null}
           </div>
           <div className="admin-field">
             <label className="admin-checkbox">
