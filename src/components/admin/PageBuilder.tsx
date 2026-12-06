@@ -6,7 +6,7 @@ import { RichTextField } from "./RichTextField";
 
 type Block = {
   id: string;
-  kind: "RICH_TEXT" | "CALLOUT" | "CTA" | "LINK_LIST" | "IMAGE";
+  kind: "RICH_TEXT" | "CALLOUT" | "CTA" | "LINK_LIST" | "IMAGE" | "CAROUSEL";
   heading: string;
   body: string;
   settings: string;
@@ -20,6 +20,7 @@ const kinds: Array<{ kind: Block["kind"]; label: string; hint: string }> = [
   { kind: "CTA", label: "Button", hint: "Call to action" },
   { kind: "LINK_LIST", label: "Link list", hint: "List of links" },
   { kind: "IMAGE", label: "Image", hint: "Image with caption" },
+  { kind: "CAROUSEL", label: "Carousel", hint: "Multiple images/slides" },
 ];
 
 function parseSettings(value: string) {
@@ -38,6 +39,20 @@ function linksToText(settings: Record<string, unknown>) {
       const label = typeof record?.label === "string" ? record.label : "";
       const href = typeof record?.href === "string" ? record.href : "";
       return label && href ? `${label} | ${href}` : "";
+    })
+    .filter(Boolean)
+    .join("\n");
+}
+
+function imagesToText(settings: Record<string, unknown>) {
+  const images = Array.isArray(settings.images) ? settings.images : [];
+  return images
+    .map((item) => {
+      const record = item && typeof item === "object" ? (item as Record<string, unknown>) : null;
+      const key = typeof record?.key === "string" ? record.key : "";
+      const alt = typeof record?.alt === "string" ? record.alt : "";
+      const caption = typeof record?.caption === "string" ? record.caption : "";
+      return key ? [key, alt, caption].filter((v, i) => v || i === 0).join(" | ") : "";
     })
     .filter(Boolean)
     .join("\n");
@@ -183,6 +198,20 @@ export function PageBuilder({
                         <div className="admin-field">
                           <label>Caption</label>
                           <input name="caption" defaultValue={typeof settings.caption === "string" ? settings.caption : ""} />
+                        </div>
+                      </>
+                    )}
+
+                    {block.kind === "CAROUSEL" && (
+                      <>
+                        <div className="admin-field full">
+                          <label>Carousel images</label>
+                          <textarea name="images" rows={6} defaultValue={imagesToText(settings)} placeholder={"media/your-image.jpg | Alt text | Caption"} />
+                          <span className="admin-hint">One per line: <code>image key or URL | alt | caption</code>. Add multiple lines for multiple slides.</span>
+                        </div>
+                        <div className="admin-field">
+                          <label>Slide duration (ms)</label>
+                          <input name="interval" type="number" min="2000" step="500" defaultValue={typeof settings.interval === "number" ? settings.interval : 6000} />
                         </div>
                       </>
                     )}

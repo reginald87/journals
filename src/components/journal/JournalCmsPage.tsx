@@ -5,6 +5,7 @@ import { mediaHref } from "@/lib/media";
 import { withBase } from "@/lib/site";
 import { PageHero, SectionOverline } from "./PageHero";
 import { RichContent } from "@/components/RichContent";
+import { ImageCarousel } from "@/components/media/ImageCarousel";
 
 type SideLink = { label: string; href: string };
 
@@ -112,6 +113,26 @@ export async function JournalCmsPage({
                   <img src={src} alt={alt} />
                   {caption ? <figcaption>{caption}</figcaption> : null}
                 </figure>
+              ) : null;
+            }
+            if (block.kind === "CAROUSEL") {
+              const images = Array.isArray(settings.images)
+                ? settings.images
+                    .map((item) => {
+                      const rec = item && typeof item === "object" ? (item as Record<string, unknown>) : null;
+                      const key = typeof rec?.key === "string" ? rec.key : "";
+                      return key
+                        ? { key, alt: typeof rec?.alt === "string" ? rec.alt : "", caption: typeof rec?.caption === "string" ? rec.caption : "", focalX: typeof rec?.focalX === "number" ? rec.focalX : 50, focalY: typeof rec?.focalY === "number" ? rec.focalY : 35 }
+                        : null;
+                    })
+                    .filter((v) => Boolean(v))
+                : [];
+              const interval = typeof settings.interval === "number" ? settings.interval : 6000;
+              return images.length ? (
+                <section key={block.id} className="cms-carousel">
+                  {block.heading ? <h2>{block.heading}</h2> : null}
+                  <ImageCarousel images={images as {key:string;alt:string;caption:string;focalX:number;focalY:number}[]} label={block.heading || "Page carousel"} interval={interval} className="journal-hero-carousel" />
+                </section>
               ) : null;
             }
             return block.heading || block.body ? (

@@ -122,6 +122,7 @@ enum PageBlockKind {
   CTA
   LINK_LIST
   IMAGE
+  CAROUSEL
 }
 
 model Publisher {

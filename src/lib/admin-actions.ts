@@ -1210,7 +1210,7 @@ export async function reorderNavigation(formData: FormData) {
 }
 
 function blockKind(value: string): PageBlockKind {
-  if (["RICH_TEXT", "CALLOUT", "CTA", "LINK_LIST", "IMAGE"].includes(value)) {
+  if (["RICH_TEXT", "CALLOUT", "CTA", "LINK_LIST", "IMAGE", "CAROUSEL"].includes(value)) {
     return value as PageBlockKind;
   }
   return "RICH_TEXT";
@@ -1283,6 +1283,21 @@ export async function updatePageBlock(formData: FormData) {
       imageKey: text(formData, "imageKey"),
       alt: text(formData, "alt"),
       caption: text(formData, "caption"),
+    };
+  } else if (block.kind === "CAROUSEL") {
+    const images = text(formData, "images")
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const [key, alt = "", caption = ""] = line.split("|").map((v) => v.trim());
+        return { key, alt, caption, focalX: 50, focalY: 35 };
+      })
+      .filter((item) => item.key);
+    settings = {
+      ...settings,
+      images,
+      interval: integer(formData, "interval", 6000),
     };
   }
 
