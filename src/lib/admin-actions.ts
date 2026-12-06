@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import type { JournalMemberRole } from "@prisma/client";
+import type { JournalMemberRole, PageBlockKind } from "@prisma/client";
 import { db } from "./db";
 import { requireJournalAccess, requirePublisherAdmin, requireStaff, writeAudit } from "./admin";
 import { PAYMENT_CURRENCIES } from "./payments";
@@ -1207,4 +1207,164 @@ export async function reorderNavigation(formData: FormData) {
 
   refreshJournal(journal.slug);
   journalBack(journal.slug, "/navigation", { saved: "Navigation order saved." });
+}
+
+function blockKind(value: string): PageBlockKind {
+  if (["RICH_TEXT", "CALLOUT", "CTA", "LINK_LIST", "IMAGE"].includes(value)) {
+    return value as PageBlockKind;
+  }
+  return "RICH_TEXT";
+}
+
+export async function createPageBlock(formData: FormData) {
+  const slug = text(formData, "journalSlug");
+  const pageId = text(formData, "pageId");
+  const { user, journal } = await requireJournalAccess(slug);
+  const page = await db.journalPage.findFirst({ where: { id: pageId, journalId: journal.id }, select: { id: true, title: true } });
+  if (!page) journalBack(journal.slug, "/pages", { error: "Page not found." });
+
+  const kind = blockKind(text(formData, "kind"));
+  const count = await db.pageBlock.count({ where: { pageId: page.id } });
+  const block = await db.pageBlock.create({
+    data: {
+      pageId: page.id,
+      kind,
+      heading: text(formData, "heading"),
+      body: "",
+      settings: JSON.stringify({}),
+      sortOrder: count,
+      isVisible: true,
+    },
+  });
+
+  await writeAudit({
+    journalId: journal.id,
+    actorId: user.id,
+    action: "page.blockCreated",
+    entityType: "PageBlock",
+    entityId: block.id,
+    summary: `Page block added to ${page.title}`,
+  });
+
+  refreshJournal(journal.slug);
+  redirect(`/admin/journals/${journal.slug}/pages/${page.id}?saved=1#block-${block.id}`);
+}
+
+export async function updatePageBlock(formData: FormData) {
+  const slug = text(formData, "journalSlug");
+  const pageId = text(formData, "pageId");
+  const blockId = text(formData, "blockId");
+  const { user, journal } = await requireJournalAccess(slug);
+  const block = await db.pageBlock.findFirst({
+    where: { id: blockId, page: { id: pageId, journalId: journal.id } },
+    include: { page: { select: { id: true, title: true } } },
+  });
+  if (!block) journalBack(journal.slug, `/pages/${pageId}`, { error: "Block not found." });
+
+  let settings: Record<string, unknown> = {};
+  try {
+    settings = JSON.parse(block.settings || "{}");
+  } catch {
+    settings = {};
+  }
+  if (block.kind === "CTA") {
+    settings = {
+      ...settings,
+      buttonLabel: text(formData, "buttonLabel"),
+      buttonHref: text(formData, "buttonHref"),
+    };
+  } else if (block.kind === "CALLOUT") {
+    settings = { ...settings, tone: text(formData, "tone") || "note" };
+  } else if (block.kind === "LINK_LIST") {
+    settings = { ...settings, links: linksFromText(text(formData, "links")) };
+  } else if (block.kind === "IMAGE") {
+    settings = {
+      ...settings,
+      imageKey: text(formData, "imageKey"),
+      alt: text(formData, "alt"),
+      caption: text(formData, "caption"),
+    };
+  }
+
+  await db.pageBlock.update({
+    where: { id: block.id },
+    data: {
+      heading: text(formData, "heading"),
+      body: String(formData.get("body") ?? ""),
+      settings: JSON.stringify(settings),
+      sortOrder: integer(formData, "sortOrder", block.sortOrder),
+      isVisible: flag(formData, "isVisible"),
+    },
+  });
+
+  await writeAudit({
+    journalId: journal.id,
+    actorId: user.id,
+    action: "page.blockUpdated",
+    entityType: "PageBlock",
+    entityId: block.id,
+    summary: `Page block updated on ${block.page.title}`,
+  });
+
+  refreshJournal(journal.slug);
+  redirect(`/admin/journals/${journal.slug}/pages/${block.page.id}?saved=1#block-${block.id}`);
+}
+
+export async function deletePageBlock(formData: FormData) {
+  const slug = text(formData, "journalSlug");
+  const pageId = text(formData, "pageId");
+  const blockId = text(formData, "blockId");
+  const { user, journal } = await requireJournalAccess(slug);
+  const block = await db.pageBlock.findFirst({
+    where: { id: blockId, page: { id: pageId, journalId: journal.id } },
+    include: { page: { select: { id: true, title: true } } },
+  });
+  if (!block) journalBack(journal.slug, `/pages/${pageId}`, { error: "Block not found." });
+
+  await db.pageBlock.delete({ where: { id: block.id } });
+  await writeAudit({
+    journalId: journal.id,
+    actorId: user.id,
+    action: "page.blockDeleted",
+    entityType: "PageBlock",
+    entityId: block.id,
+    summary: `Page block deleted from ${block.page.title}`,
+  });
+
+  refreshJournal(journal.slug);
+  redirect(`/admin/journals/${journal.slug}/pages/${pageId}?saved=1`);
+}
+
+export async function reorderPageBlocks(formData: FormData) {
+  const slug = text(formData, "journalSlug");
+  const pageId = text(formData, "pageId");
+  const { user, journal } = await requireJournalAccess(slug);
+  const page = await db.journalPage.findFirst({ where: { id: pageId, journalId: journal.id }, select: { id: true, title: true } });
+  if (!page) journalBack(journal.slug, "/pages", { error: "Page not found." });
+
+  let ids: string[] = [];
+  try {
+    const parsed = JSON.parse(text(formData, "order"));
+    if (Array.isArray(parsed)) ids = parsed.filter((v): v is string => typeof v === "string");
+  } catch {
+    journalBack(journal.slug, `/pages/${pageId}`, { error: "Invalid block order." });
+  }
+
+  const blocks = await db.pageBlock.findMany({ where: { pageId: page.id }, select: { id: true } });
+  const valid = new Set(blocks.map((b) => b.id));
+  const ordered = ids.filter((id) => valid.has(id));
+  for (const b of blocks) if (!ordered.includes(b.id)) ordered.push(b.id);
+
+  await db.$transaction(ordered.map((id, index) => db.pageBlock.update({ where: { id }, data: { sortOrder: index } })));
+  await writeAudit({
+    journalId: journal.id,
+    actorId: user.id,
+    action: "page.blocksReordered",
+    entityType: "JournalPage",
+    entityId: page.id,
+    summary: `Page blocks reordered on ${page.title}`,
+  });
+
+  refreshJournal(journal.slug);
+  redirect(`/admin/journals/${journal.slug}/pages/${pageId}?saved=1`);
 }

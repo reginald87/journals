@@ -1,10 +1,26 @@
 import type { ReactNode } from "react";
 import type { JournalDetail } from "@/lib/queries";
 import { getJournalPage } from "@/lib/queries";
+import { mediaHref } from "@/lib/media";
 import { withBase } from "@/lib/site";
 import { PageHero, SectionOverline } from "./PageHero";
 
 type SideLink = { label: string; href: string };
+
+function paragraphs(body: string) {
+  return body
+    .split(/\r?\n\s*\r?\n/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+function parseSettings(value: string) {
+  try {
+    return JSON.parse(value || "{}") as Record<string, unknown>;
+  } catch {
+    return {};
+  }
+}
 
 export async function JournalCmsPage({
   journal,
@@ -43,29 +59,80 @@ export async function JournalCmsPage({
               {link.label}
             </a>
           ))}
-          <a href={withBase(basePath, "archives")}>Past issues →</a>
+          <a href={withBase(basePath, "archives")}>Past issues ↗</a>
         </aside>
         <article className="body-copy">
           {children}
 
           {page?.body ? (
             <div dangerouslySetInnerHTML={{ __html: page.body }} />
-          ) : (
+          ) : null}
+
+          {page?.blocks.map((block) => {
+            if (!block.isVisible) return null;
+            const settings = parseSettings(block.settings);
+            if (block.kind === "CALLOUT") {
+              return (
+                <section key={block.id} className="cms-callout">
+                  {block.heading ? <h2>{block.heading}</h2> : null}
+                  {paragraphs(block.body).map((p, i) => <p key={i}>{p}</p>)}
+                </section>
+              );
+            }
+            if (block.kind === "CTA") {
+              const label = typeof settings.buttonLabel === "string" ? settings.buttonLabel : "";
+              const hrefRaw = typeof settings.buttonHref === "string" ? settings.buttonHref : "";
+              const href = /^(https?:|mailto:|#|\/)/.test(hrefRaw) ? hrefRaw : withBase(basePath, hrefRaw);
+              return (
+                <section key={block.id} className="cms-cta">
+                  {block.heading ? <h2>{block.heading}</h2> : null}
+                  {paragraphs(block.body).map((p, i) => <p key={i}>{p}</p>)}
+                  {label && hrefRaw ? <a className="button-dark" href={href}>{label}</a> : null}
+                </section>
+              );
+            }
+            if (block.kind === "LINK_LIST") {
+              const links = Array.isArray(settings.links) ? settings.links : [];
+              return (
+                <section key={block.id}>
+                  {block.heading ? <h2>{block.heading}</h2> : null}
+                  <ul className="cms-link-list">
+                    {links.map((item, i) => {
+                      const rec = item && typeof item === "object" ? (item as Record<string, unknown>) : null;
+                      const label = typeof rec?.label === "string" ? rec.label : "";
+                      const hrefRaw = typeof rec?.href === "string" ? rec.href : "";
+                      const href = /^(https?:|mailto:|#|\/)/.test(hrefRaw) ? hrefRaw : withBase(basePath, hrefRaw);
+                      return label && hrefRaw ? <li key={i}><a href={href}>{label}</a></li> : null;
+                    })}
+                  </ul>
+                </section>
+              );
+            }
+            if (block.kind === "IMAGE") {
+              const key = typeof settings.imageKey === "string" ? settings.imageKey : "";
+              const alt = typeof settings.alt === "string" ? settings.alt : "";
+              const caption = typeof settings.caption === "string" ? settings.caption : "";
+              const src = key.startsWith("media/") ? mediaHref(key) : key;
+              return src ? (
+                <figure key={block.id} className="cms-image">
+                  <img src={src} alt={alt} />
+                  {caption ? <figcaption>{caption}</figcaption> : null}
+                </figure>
+              ) : null;
+            }
+            return block.heading || block.body ? (
+              <section key={block.id}>
+                {block.heading ? <h2>{block.heading}</h2> : null}
+                {paragraphs(block.body).map((p, i) => <p key={i}>{p}</p>)}
+              </section>
+            ) : null;
+          })}
+
+          {!page?.body && (!page?.blocks.length) && !children ? (
             <div className="editor-placeholder">
               The editorial office will add approved content for this page.
             </div>
-          )}
-
-          {page?.blocks.map((block) =>
-            block.heading || block.body ? (
-              <section key={block.id}>
-                {block.heading ? <h2>{block.heading}</h2> : null}
-                {block.body ? (
-                  <div dangerouslySetInnerHTML={{ __html: block.body }} />
-                ) : null}
-              </section>
-            ) : null,
-          )}
+          ) : null}
 
           {page?.updatedAt ? (
             <p className="page-updated">

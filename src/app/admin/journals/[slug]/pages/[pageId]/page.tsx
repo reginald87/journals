@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireJournalAccess } from "@/lib/admin";
 import { deleteJournalPage, updateJournalPage } from "@/lib/admin-actions";
+import { PageBuilder } from "@/components/admin/PageBuilder";
 import { db } from "@/lib/db";
 
 export const metadata: Metadata = {
@@ -19,6 +20,7 @@ export default async function EditJournalPage({
 
   const page = await db.journalPage.findFirst({
     where: { id: pageId, journalId: journal.id },
+    include: { blocks: { orderBy: { sortOrder: "asc" } } },
   });
 
   if (!page) notFound();
@@ -97,7 +99,17 @@ export default async function EditJournalPage({
               defaultValue={page.excerpt}
             />
           </div>
-          <div className="admin-field full">
+        </div>
+        <div className="admin-form-actions">
+          <button className="admin-button" type="submit">
+            Save page details
+          </button>
+          <span className="admin-hint">Saved changes appear on the public site.</span>
+        </div>
+
+        <details style={{ marginTop: 20 }}>
+          <summary className="admin-hint" style={{ cursor: "pointer" }}>Advanced HTML (optional)</summary>
+          <div className="admin-field full" style={{ marginTop: 12 }}>
             <label htmlFor="body">Page body (HTML)</label>
             <textarea
               id="body"
@@ -106,18 +118,25 @@ export default async function EditJournalPage({
               defaultValue={page.body}
             />
             <span className="hint">
-              Use the existing heading IDs to keep side navigation anchors
-              working. Do not paste unverified claims or copied publisher text.
+              Use this only when blocks are not enough. Blocks render after this content.
             </span>
           </div>
-        </div>
-        <div className="admin-form-actions">
-          <button className="admin-button" type="submit">
-            Save page
-          </button>
-          <span className="admin-hint">Saved changes appear on the public site.</span>
-        </div>
+        </details>
       </form>
+
+      <PageBuilder
+        journalSlug={journal.slug}
+        pageId={page.id}
+        initialBlocks={page.blocks.map((block) => ({
+          id: block.id,
+          kind: block.kind,
+          heading: block.heading,
+          body: block.body,
+          settings: block.settings,
+          sortOrder: block.sortOrder,
+          isVisible: block.isVisible,
+        }))}
+      />
 
       <form className="admin-card" action={deleteJournalPage}>
         <input type="hidden" name="journalSlug" value={journal.slug} />

@@ -3202,3 +3202,13 @@
   text-transform: uppercase;
   color: var(--ink);
 }
+
+.cms-callout{border:1px solid rgba(23,43,77,.14);border-left:4px solid var(--journal-accent,#c5a45e);padding:18px 20px;background:rgba(197,164,94,.08);margin:24px 0}
+.cms-callout h2{margin-top:0}
+.cms-cta{border:1px solid rgba(23,43,77,.14);padding:24px;background:#fff;margin:24px 0}
+.cms-cta .button-dark{display:inline-flex;margin-top:10px}
+.cms-link-list{padding-left:18px;display:grid;gap:10px}
+.cms-link-list a{text-decoration:underline;text-underline-offset:3px}
+.cms-image{margin:24px 0}
+.cms-image img{width:100%;height:auto;display:block;border:1px solid rgba(23,43,77,.12)}
+.cms-image figcaption{font-size:13px;color:#5b6472;margin-top:8px}
