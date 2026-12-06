@@ -1986,3 +1986,7 @@ select:focus-visible,
     animation-iteration-count: 1 !important;
   }
 }
+.spotlight-cover.has-photo{padding:0;background:var(--paper);place-items:stretch}
+.spotlight-cover.has-photo::before{display:none}
+.spotlight-cover-photo{width:100%;height:100%;object-fit:cover;display:block;transition:transform .45s ease}
+.spotlight-card:hover .spotlight-cover-photo{transform:scale(1.02)}

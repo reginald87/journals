@@ -153,6 +153,7 @@ model Publisher {
   principles     String  @default("[]")
   footerColumns  String  @default("[]")
   footerNote     String  @default("")
+  featuredCarousels String @default("[]")
   showFeatured   Boolean @default(true)
   showSubjects   Boolean @default(true)
   showCatalogue  Boolean @default(true)

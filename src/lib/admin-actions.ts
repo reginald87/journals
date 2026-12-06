@@ -226,6 +226,18 @@ export async function updateDirectorySettings(formData: FormData) {
       principles: JSON.stringify(principlesFromText(text(formData, "principles"))),
       footerColumns: JSON.stringify(footerFromText(text(formData, "footerColumns"))),
       footerNote: text(formData, "footerNote"),
+      featuredCarousels: (() => {
+        const count = Math.max(0, Math.min(8, integer(formData, "carouselCount", 0)));
+        const items = [];
+        for (let i = 0; i < count; i++) {
+          const eyebrow = text(formData, `carousel_${i}_eyebrow`);
+          const title = text(formData, `carousel_${i}_title`);
+          const lead = text(formData, `carousel_${i}_lead`);
+          const journalSlugs = formData.getAll(`carousel_${i}_journals`).map(String).map((v) => v.trim()).filter(Boolean);
+          if (eyebrow || title || lead || journalSlugs.length) items.push({ eyebrow, title, lead, journalSlugs });
+        }
+        return JSON.stringify(items);
+      })(),
       showFeatured: flag(formData, "showFeatured"),
       showSubjects: flag(formData, "showSubjects"),
       showCatalogue: flag(formData, "showCatalogue"),

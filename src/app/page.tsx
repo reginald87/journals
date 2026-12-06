@@ -24,6 +24,7 @@ import {
   parsePrinciples,
   parsePublishCards,
   resolveDirectoryHref,
+  parseDirectoryCarousels,
 } from "@/lib/cms-content";
 import {
   getLatestArticles,
@@ -112,6 +113,23 @@ export default async function PublisherDirectoryPage({
   const showOpenCalls = publisher?.showOpenCalls ?? true;
   const showPublish = publisher?.showPublish ?? true;
   const showAbout = publisher?.showAbout ?? true;
+
+  const configuredCarousels = showFeatured
+    ? parseDirectoryCarousels((publisher as { featuredCarousels?: string } | null)?.featuredCarousels)
+    : [];
+  const featuredBlocks = configuredCarousels.length
+    ? configuredCarousels
+        .map((cfg, index) => ({
+          key: String(index),
+          eyebrow: cfg.eyebrow || "Featured titles",
+          title: cfg.title || "Journals to know.",
+          lead: cfg.lead || "Each title carries its own scope, editorial team, policies, and submission route.",
+          cards: (cfg.journalSlugs.length
+            ? cfg.journalSlugs.map((slug) => journalCards.find((card) => card.journal.slug === slug)).filter((card): card is (typeof journalCards)[number] => Boolean(card))
+            : carouselCards),
+        }))
+        .filter((block) => block.cards.length > 0)
+    : [{ key: "default", eyebrow: "Featured titles", title: "Journals to <em>know.</em>", lead: "Each title carries its own scope, editorial team, policies, and submission route.", cards: carouselCards }];
 
   const leadHref = hrefs[0] ?? "#catalogue";
   const submitHref = journals.length ? appendPath(leadHref, "submit") : "#catalogue";
@@ -405,104 +423,74 @@ export default async function PublisherDirectoryPage({
 
         {showFeatured ? (
         <section className="section journal-spotlights" id="journals">
-          <div className="wrap">
-            <div className="section-heading">
-              <div>
-                <p className="eyebrow">Featured titles</p>
-                <h2>
-                  Journals to <em>know.</em>
-                </h2>
-              </div>
-              <div className="section-aside">
-                <p>
-                  Each title carries its own scope, editorial team, policies,
-                  and submission route.
-                </p>
-                <a href="#catalogue">
-                  View the full catalogue
-                  <svg viewBox="0 0 20 20" aria-hidden="true">
-                    <path d="M4 10h12M11 5l5 5-5 5" />
-                  </svg>
-                </a>
-              </div>
-            </div>
-
-            {carouselCards.length ? (
-              <Carousel label="Featured journals" className="journal-carousel">
-                {carouselCards.map(({ journal, href }, index) => (
-                  <a
-                    className="spotlight-card"
-                    href={href}
-                    key={journal.id}
-                    style={
-                      {
-                        "--journal-accent": journal.accentColor,
-                      } as CSSProperties
-                    }
-                  >
-                    <div className="spotlight-cover">
-                      {journal.coverUrl ? (
-                        <span className="mini-cover mini-cover-photo">
-                          <img
-                            src={mediaHref(journal.coverUrl) ?? ""}
-                            alt=""
-                          />
-                        </span>
-                      ) : (
-                        <span className="mini-cover">
-                          <span className="mini-cover-brand">
-                            Integris Scholarly Publications
-                          </span>
-                          <span className="mini-cover-art" aria-hidden="true">
-                            <i />
-                            <i />
-                          </span>
-                          <span
-                            className="mini-cover-title"
-                            dangerouslySetInnerHTML={{
-                              __html:
-                                journal.coverTitle ||
-                                journal.shortName ||
-                                journal.name,
-                            }}
-                          />
-                          <span className="mini-cover-meta">
-                            {String(index + 1).padStart(2, "0")} · Journal
-                            identity
-                          </span>
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="spotlight-body">
-                      <span className="spotlight-subject">
-                        {journal.discipline}
-                      </span>
-                      <h3>{journal.shortName || journal.name}</h3>
-                      <RichContent html={journal.tagline || journal.description} />
-                      <span className="spotlight-meta">
-                        <span>
-                          {journal._count.articles} article
-                          {journal._count.articles === 1 ? "" : "s"}
-                        </span>
-                        <span>
-                          {journal._count.issues} issue
-                          {journal._count.issues === 1 ? "" : "s"}
-                        </span>
-                      </span>
-                      <span className="spotlight-link">
-                        Explore journal
+          <div className="wrap" style={{ display: "grid", gap: 56 }}>
+            {featuredBlocks.map((block, blockIndex) => (
+              <div key={block.key} style={{ display: "grid", gap: 0 }}>
+                <div className="section-heading">
+                  <div>
+                    <p className="eyebrow">{block.eyebrow}</p>
+                    <h2 dangerouslySetInnerHTML={{ __html: block.title }} />
+                  </div>
+                  <div className="section-aside">
+                    <p>{block.lead}</p>
+                    {blockIndex === 0 ? (
+                      <a href="#catalogue">
+                        View the full catalogue
                         <svg viewBox="0 0 20 20" aria-hidden="true">
-                          <path d="M5 15 15 5M7 5h8v8" />
+                          <path d="M4 10h12M11 5l5 5-5 5" />
                         </svg>
-                      </span>
-                    </div>
-                  </a>
-                ))}
-              </Carousel>
-            ) : (
-              <p className="empty-state">No journals have been published yet.</p>
-            )}
+                      </a>
+                    ) : null}
+                  </div>
+                </div>
+
+                {block.cards.length ? (
+                  <Carousel label={block.title.replace(/<[^>]+>/g, "") || "Featured journals"} className="journal-carousel">
+                    {block.cards.map(({ journal, href }, index) => (
+                      <a
+                        className="spotlight-card"
+                        href={href}
+                        key={`${block.key}-${journal.id}`}
+                        style={{ "--journal-accent": journal.accentColor } as CSSProperties}
+                      >
+                        <div className={`spotlight-cover${journal.coverUrl ? " has-photo" : ""}`}>
+                          {journal.coverUrl ? (
+                            <img
+                              className="spotlight-cover-photo"
+                              src={mediaHref(journal.coverUrl) ?? ""}
+                              alt={`${journal.shortName || journal.name} cover`}
+                            />
+                          ) : (
+                            <span className="mini-cover">
+                              <span className="mini-cover-brand">Integris Scholarly Publications</span>
+                              <span className="mini-cover-art" aria-hidden="true"><i /><i /></span>
+                              <span className="mini-cover-title" dangerouslySetInnerHTML={{ __html: journal.coverTitle || journal.shortName || journal.name }} />
+                              <span className="mini-cover-meta">{String(index + 1).padStart(2, "0")} Journal identity</span>
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="spotlight-body">
+                          <span className="spotlight-subject">{journal.discipline}</span>
+                          <h3>{journal.shortName || journal.name}</h3>
+                          <p>{journal.tagline || journal.description}</p>
+                          <span className="spotlight-meta">
+                            <span>{journal._count.articles} article{journal._count.articles === 1 ? "" : "s"}</span>
+                            <span>{journal._count.issues} issue{journal._count.issues === 1 ? "" : "s"}</span>
+                          </span>
+                          <span className="spotlight-link">
+                            Explore journal
+                            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M7 5h8v8" /></svg>
+                          </span>
+                        </div>
+                      </a>
+                    ))}
+                  </Carousel>
+                ) : (
+                  <p className="empty-state">No journals selected for this carousel.</p>
+                )}
+              </div>
+            ))}
           </div>
         </section>
         ) : null}

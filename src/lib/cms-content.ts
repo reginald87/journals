@@ -495,3 +495,39 @@ export function resolveDirectoryHref(
 ) {
   return targets[href] ?? href;
 }
+
+
+export type DirectoryCarouselConfig = {
+  eyebrow: string;
+  title: string;
+  lead: string;
+  journalSlugs: string[];
+};
+
+export const DEFAULT_DIRECTORY_CAROUSELS: DirectoryCarouselConfig[] = [];
+
+export function parseDirectoryCarousels(value: string | null | undefined): DirectoryCarouselConfig[] {
+  try {
+    const parsed = JSON.parse(value || "[]") as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map((item) => {
+        const r = item && typeof item === "object" ? (item as Record<string, unknown>) : null;
+        if (!r) return null;
+        const journalSlugs = Array.isArray(r.journalSlugs) ? r.journalSlugs.filter((v): v is string => typeof v === "string" && v.trim().length > 0) : [];
+        return {
+          eyebrow: typeof r.eyebrow === "string" ? r.eyebrow : "",
+          title: typeof r.title === "string" ? r.title : "",
+          lead: typeof r.lead === "string" ? r.lead : "",
+          journalSlugs,
+        };
+      })
+      .filter((v): v is DirectoryCarouselConfig => Boolean(v && (v.title || v.eyebrow || v.lead || v.journalSlugs.length)));
+  } catch {
+    return [];
+  }
+}
+
+export function directoryCarouselsToText(items: DirectoryCarouselConfig[]) {
+  return JSON.stringify(items, null, 2);
+}

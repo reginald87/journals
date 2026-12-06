@@ -17,6 +17,7 @@ import {
   footerToText,
   linksToText,
   parseFooterColumns,
+  parseDirectoryCarousels,
   parseLinks,
   parsePathways,
   parsePrinciples,
@@ -26,7 +27,7 @@ import {
   publishCardsToText,
 } from "@/lib/cms-content";
 import { mediaHref, parseImageItems } from "@/lib/media";
-import { getPublisher } from "@/lib/queries";
+import { getPublishedJournals, getPublisher } from "@/lib/queries";
 import { listStorageFiles } from "@/lib/storage";
 
 export const metadata: Metadata = {
@@ -108,10 +109,13 @@ export default async function DirectoryAdminPage({
     );
   }
 
-  const [heroImages, libraryFiles] = await Promise.all([
+  const [heroImages, libraryFiles, journals] = await Promise.all([
     Promise.resolve(parseImageItems(publisher.heroImages)),
     listStorageFiles("media"),
+    getPublishedJournals(),
   ]);
+  const carouselConfigs = parseDirectoryCarousels((publisher as { featuredCarousels?: string }).featuredCarousels);
+  const carouselSlots = [...carouselConfigs, { eyebrow: "", title: "", lead: "", journalSlugs: [] as string[] }].slice(0, 8);
   const toggles = {
     showFeatured: publisher.showFeatured,
     showSubjects: publisher.showSubjects,
@@ -504,6 +508,45 @@ export default async function DirectoryAdminPage({
               placeholder="Research. Review. Publish."
             />
           </div>
+        </div>
+
+        <h2>Featured journal carousels</h2>
+        <p>
+          Create one or more journal carousels for the directory homepage. Each carousel has its own eyebrow, heading, and intro text. Select which journals appear in it. Leave all empty to use the default featured carousel.
+        </p>
+        <input type="hidden" name="carouselCount" value={carouselSlots.length} />
+        <div style={{ display: "grid", gap: 16 }}>
+          {carouselSlots.map((slot, index) => (
+            <div key={index} className="admin-card" style={{ margin: 0 }}>
+              <h3 style={{ marginTop: 0 }}>Carousel {index + 1}</h3>
+              <div className="admin-form-grid">
+                <div className="admin-field">
+                  <label>Eyebrow</label>
+                  <input name={`carousel_${index}_eyebrow`} defaultValue={slot.eyebrow} placeholder="Featured titles" />
+                </div>
+                <div className="admin-field">
+                  <label>Heading</label>
+                  <input name={`carousel_${index}_title`} defaultValue={slot.title} placeholder="Journals to know." />
+                </div>
+                <div className="admin-field full">
+                  <label>Intro text</label>
+                  <textarea name={`carousel_${index}_lead`} rows={2} defaultValue={slot.lead} placeholder="Short intro shown beside this carousel." />
+                </div>
+                <div className="admin-field full">
+                  <label>Journals in this carousel</label>
+                  <div style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
+                    {journals.map((j) => (
+                      <label key={j.id} className="admin-check">
+                        <input type="checkbox" name={`carousel_${index}_journals`} value={j.slug} defaultChecked={slot.journalSlugs.includes(j.slug)} />
+                        <span>{j.shortName || j.name}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <span className="admin-hint">Leave unchecked to omit this carousel (unless you select journals). The uploaded journal cover image is used automatically.</span>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
 
         <h2>Homepage sections</h2>
