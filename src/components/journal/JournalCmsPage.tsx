@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { JournalDetail } from "@/lib/queries";
 import { getJournalPage } from "@/lib/queries";
 import { withBase } from "@/lib/site";
@@ -15,6 +16,7 @@ export async function JournalCmsPage({
   sectionLeft,
   sectionRight,
   sideLinks,
+  children,
 }: {
   journal: JournalDetail;
   basePath: string;
@@ -25,6 +27,7 @@ export async function JournalCmsPage({
   sectionLeft: string;
   sectionRight: string;
   sideLinks: SideLink[];
+  children?: ReactNode;
 }) {
   const page = await getJournalPage(journal.id, slug);
 
@@ -43,6 +46,8 @@ export async function JournalCmsPage({
           <a href={withBase(basePath, "archives")}>Past issues →</a>
         </aside>
         <article className="body-copy">
+          {children}
+
           {page?.body ? (
             <div dangerouslySetInnerHTML={{ __html: page.body }} />
           ) : (

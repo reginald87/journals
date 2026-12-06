@@ -1,11 +1,13 @@
 "use client";
 
 import { useMemo, useState, type CSSProperties } from "react";
+import { formatMoney } from "@/lib/money";
 
 export type DirectoryJournal = {
   id: string;
   name: string;
   shortName: string;
+  coverTitle: string;
   discipline: string;
   description: string;
   tagline: string;
@@ -13,6 +15,9 @@ export type DirectoryJournal = {
   accentColor: string;
   articleCount: number;
   issueCount: number;
+  apcAmount: number | null;
+  apcCurrency: string;
+  callForPapersActive: boolean;
 };
 
 export function JournalDirectory({
@@ -95,6 +100,19 @@ export function JournalDirectory({
                 { "--journal-accent": journal.accentColor } as CSSProperties
               }
             >
+              <span className="directory-cover" aria-hidden="true">
+                <span className="directory-cover-book">
+                  <span
+                    className="directory-cover-title"
+                    dangerouslySetInnerHTML={{
+                      __html:
+                        journal.coverTitle ||
+                        journal.shortName ||
+                        journal.name,
+                    }}
+                  />
+                </span>
+              </span>
               <span className="directory-index">
                 {String(index + 1).padStart(2, "0")}
               </span>
@@ -105,6 +123,16 @@ export function JournalDirectory({
                 <span className="directory-name">{journal.name}</span>
                 <span className="directory-description">
                   {journal.description || journal.tagline}
+                </span>
+                <span className="directory-badges">
+                  <span className="directory-badge">
+                    {journal.apcAmount != null
+                      ? `APC ${formatMoney(journal.apcAmount, journal.apcCurrency)}`
+                      : "No APC"}
+                  </span>
+                  {journal.callForPapersActive ? (
+                    <span className="directory-badge call">Open call</span>
+                  ) : null}
                 </span>
               </span>
               <span className="directory-meta">

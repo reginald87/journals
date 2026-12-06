@@ -81,6 +81,7 @@ export default async function PublisherDirectoryPage({
     id: journal.id,
     name: journal.name,
     shortName: journal.shortName,
+    coverTitle: journal.coverTitle,
     discipline: journal.discipline,
     description: journal.description,
     tagline: journal.tagline,
@@ -88,7 +89,18 @@ export default async function PublisherDirectoryPage({
     accentColor: journal.accentColor,
     articleCount: journal._count.articles,
     issueCount: journal._count.issues,
+    apcAmount: journal.apcAmount,
+    apcCurrency: journal.apcCurrency,
+    callForPapersActive: journal.callForPapersActive,
   }));
+
+  const openCalls = journals
+    .map((journal, index) => ({ journal, href: hrefs[index] }))
+    .filter(
+      ({ journal }) =>
+        journal.callForPapersActive &&
+        Boolean(journal.callForPapersTitle || journal.callForPapersSummary),
+    );
 
   return (
     <>
@@ -398,6 +410,68 @@ export default async function PublisherDirectoryPage({
             </div>
           </div>
         </section>
+
+        {openCalls.length ? (
+          <section className="section call-band" id="calls">
+            <div className="wrap">
+              <div className="section-heading">
+                <div>
+                  <p className="eyebrow">Open calls</p>
+                  <h2>
+                    Calls for <em>papers.</em>
+                  </h2>
+                </div>
+                <div className="section-aside">
+                  <p>
+                    Journals across the network are inviting submissions to
+                    themed collections and general issues.
+                  </p>
+                </div>
+              </div>
+
+              <div className="call-grid">
+                {openCalls.map(({ journal, href }) => (
+                  <a
+                    className="call-card"
+                    href={appendPath(href, "call-for-papers")}
+                    key={journal.id}
+                    style={
+                      {
+                        "--journal-accent": journal.accentColor,
+                      } as CSSProperties
+                    }
+                  >
+                    <span className="call-card-subject">
+                      {journal.discipline}
+                    </span>
+                    <h3>
+                      {journal.callForPapersTitle ||
+                        `${journal.shortName || journal.name} call for papers`}
+                    </h3>
+                    <p>
+                      {journal.callForPapersSummary ||
+                        journal.description ||
+                        journal.tagline}
+                    </p>
+                    <span className="call-card-foot">
+                      <span>
+                        {journal.callForPapersDeadline
+                          ? `Deadline ${formatDate(journal.callForPapersDeadline)}`
+                          : "Rolling submissions"}
+                      </span>
+                      <span className="call-card-link">
+                        View call
+                        <svg viewBox="0 0 20 20" aria-hidden="true">
+                          <path d="M5 15 15 5M7 5h8v8" />
+                        </svg>
+                      </span>
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          </section>
+        ) : null}
 
         <section className="section catalogue" id="catalogue">
           <div className="wrap">

@@ -80,6 +80,15 @@ export default async function JournalHomePage({
     { title: "Integrity-led", copy: "Publishing policies that protect research standards." },
   ];
 
+  const activeCall =
+    journal.callForPapersActive &&
+    Boolean(journal.callForPapersTitle || journal.callForPapersSummary);
+  const callDeadline = journal.callForPapersDeadline
+    ? new Intl.DateTimeFormat("en", { dateStyle: "long" }).format(
+        journal.callForPapersDeadline,
+      )
+    : null;
+
   return (
     <main>
       <section className="hero-band">
@@ -276,20 +285,34 @@ export default async function JournalHomePage({
         </section>
       ) : null}
 
-      <section className="submit-strip">
+      <section className={`submit-strip${activeCall ? " has-call" : ""}`}>
         <div className="container strip-inner">
           <div>
             <span className="eyebrow">
-              <i /> Call for papers
+              <i /> {activeCall ? "Open call" : "Call for papers"}
             </span>
-            <h2>Have research to share?</h2>
-            <p>Read the submission requirements and current call details.</p>
+            <h2>
+              {activeCall
+                ? journal.callForPapersTitle || "Call for papers"
+                : "Have research to share?"}
+            </h2>
+            <p>
+              {activeCall
+                ? journal.callForPapersSummary ||
+                  "Read the submission requirements and current call details."
+                : "Read the submission requirements and current call details."}
+            </p>
+            {activeCall && callDeadline ? (
+              <p className="strip-deadline">
+                Submission deadline <b>{callDeadline}</b>
+              </p>
+            ) : null}
           </div>
           <a
             className="button-dark"
             href={withBase(basePath, "call-for-papers")}
           >
-            View call for papers
+            {activeCall ? "View the call" : "View call for papers"}
           </a>
         </div>
       </section>

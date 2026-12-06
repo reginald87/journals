@@ -210,6 +210,59 @@ export default async function JournalSettingsPage({
           </div>
 
           <div className="admin-field full">
+            <label htmlFor="callForPapersTitle">Call for papers title</label>
+            <input
+              id="callForPapersTitle"
+              name="callForPapersTitle"
+              defaultValue={journal.callForPapersTitle}
+              placeholder="e.g. Special issue: Climate resilience in practice"
+            />
+          </div>
+          <div className="admin-field full">
+            <label htmlFor="callForPapersSummary">Call for papers summary</label>
+            <textarea
+              id="callForPapersSummary"
+              name="callForPapersSummary"
+              defaultValue={journal.callForPapersSummary}
+              placeholder="Topics, scope, and submission guidance for the open call."
+            />
+          </div>
+          <div className="admin-field">
+            <label htmlFor="callForPapersDeadline">Submission deadline</label>
+            <input
+              id="callForPapersDeadline"
+              name="callForPapersDeadline"
+              type="date"
+              defaultValue={
+                journal.callForPapersDeadline
+                  ? journal.callForPapersDeadline.toISOString().slice(0, 10)
+                  : ""
+              }
+            />
+          </div>
+          <div className="admin-field">
+            <label htmlFor="callForPapersUrl">Call details link</label>
+            <input
+              id="callForPapersUrl"
+              name="callForPapersUrl"
+              defaultValue={journal.callForPapersUrl ?? ""}
+              placeholder="Optional external call URL"
+            />
+          </div>
+          <div className="admin-field full">
+            <label className="admin-checkbox">
+              <input
+                type="checkbox"
+                name="callForPapersActive"
+                defaultChecked={journal.callForPapersActive}
+              />
+              <span>
+                Show this call for papers on the journal home and directory
+              </span>
+            </label>
+          </div>
+
+          <div className="admin-field full">
             <label htmlFor="heroKicker">Home hero kicker</label>
             <input
               id="heroKicker"

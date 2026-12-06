@@ -167,6 +167,11 @@ model Journal {
   apcAmount        Int?
   apcCurrency      String    @default("USD")
   apcDescription   String    @default("")
+  callForPapersTitle    String    @default("")
+  callForPapersSummary  String    @default("")
+  callForPapersDeadline DateTime?
+  callForPapersUrl      String?
+  callForPapersActive   Boolean   @default(false)
   logoUrl          String?
   coverUrl         String?
   isPublished      Boolean   @default(false)

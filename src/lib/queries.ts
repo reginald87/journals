@@ -24,6 +24,13 @@ export const getPublishedJournals = cache(async () => {
       discipline: true,
       accentColor: true,
       coverUrl: true,
+      apcAmount: true,
+      apcCurrency: true,
+      callForPapersTitle: true,
+      callForPapersSummary: true,
+      callForPapersDeadline: true,
+      callForPapersUrl: true,
+      callForPapersActive: true,
       isFeatured: true,
       sortOrder: true,
       _count: {

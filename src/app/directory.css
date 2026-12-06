@@ -958,6 +958,86 @@ select:focus-visible,
   transform: translate(2px, -2px);
 }
 
+.call-band {
+  background: var(--green-soft);
+}
+
+.call-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+
+.call-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 28px 30px;
+  background: var(--surface);
+  transition: background 0.25s ease;
+}
+
+.call-card:hover {
+  background: #fbf9f6;
+}
+
+.call-card-subject {
+  color: var(--blue);
+  font: 600 9px var(--sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.call-card h3 {
+  margin: 0;
+  font: 600 26px/1.08 var(--serif);
+  letter-spacing: -0.03em;
+}
+
+.call-card > p {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.65;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.call-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font: 600 9px var(--sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.call-card-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--blue);
+}
+
+.call-card-link svg {
+  width: 13px;
+  height: 13px;
+  transition: transform 0.2s ease;
+}
+
+.call-card:hover .call-card-link svg {
+  transform: translate(2px, -2px);
+}
+
 .catalogue {
   background: var(--paper);
 }
@@ -1045,12 +1125,66 @@ select:focus-visible,
 
 .directory-row {
   display: grid;
-  grid-template-columns: 58px minmax(0, 1fr) 160px 124px;
+  grid-template-columns: 56px 46px minmax(0, 1fr) 150px 120px;
   align-items: center;
-  gap: 22px;
+  gap: 20px;
   padding: 27px 0;
   border-bottom: 1px solid var(--line);
   transition: padding 0.25s ease, background 0.25s ease;
+}
+
+.directory-cover {
+  display: flex;
+  align-items: center;
+}
+
+.directory-cover-book {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 54px;
+  aspect-ratio: 3 / 4;
+  padding: 7px 6px;
+  border-top: 4px solid var(--journal-accent);
+  background: #fbf9f6;
+  box-shadow: 0 14px 22px -16px rgba(6, 21, 46, 0.6);
+  transform: rotate(-2.5deg);
+  transition: transform 0.3s ease;
+}
+
+.directory-row:hover .directory-cover-book {
+  transform: rotate(0deg) translateY(-1px);
+}
+
+.directory-cover-title {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink);
+  font: 600 9px/1.1 var(--serif);
+  letter-spacing: -0.02em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.directory-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.directory-badge {
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font: 600 8px var(--sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.directory-badge.call {
+  border-color: color-mix(in srgb, var(--journal-accent) 55%, var(--line));
+  color: var(--ink);
 }
 
 .directory-row:hover {
@@ -1512,7 +1646,7 @@ select:focus-visible,
   }
 
   .directory-row {
-    grid-template-columns: 44px minmax(0, 1fr) 130px 110px;
+    grid-template-columns: 50px 34px minmax(0, 1fr) 120px 104px;
     gap: 18px;
   }
 
@@ -1585,11 +1719,15 @@ select:focus-visible,
   }
 
   .directory-row {
-    grid-template-columns: 40px minmax(0, 1fr) 110px;
+    grid-template-columns: 48px 30px minmax(0, 1fr) 100px;
   }
 
   .directory-meta {
     display: none;
+  }
+
+  .call-grid {
+    grid-template-columns: 1fr;
   }
 
   .publish,
@@ -1747,13 +1885,17 @@ select:focus-visible,
   }
 
   .directory-row {
-    grid-template-columns: 34px minmax(0, 1fr);
-    gap: 12px;
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 14px;
     padding: 22px 0;
   }
 
   .directory-row:hover {
     padding-inline: 8px;
+  }
+
+  .directory-cover {
+    grid-row: span 2;
   }
 
   .directory-open {
@@ -1763,7 +1905,7 @@ select:focus-visible,
   }
 
   .directory-index {
-    grid-row: span 2;
+    display: none;
   }
 
   .directory-name {

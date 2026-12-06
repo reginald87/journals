@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { JournalCmsPage } from "@/components/journal/JournalCmsPage";
 import { getJournalContext } from "@/lib/journal-context";
+import { formatMoney } from "@/lib/money";
 
 export default async function AuthorsPage({
   params,
@@ -25,6 +26,32 @@ export default async function AuthorsPage({
         { label: "Submission steps", href: "#submission" },
         { label: "Suggested reviewers", href: "#reviewers" },
       ]}
-    />
+    >
+      <div className="fee-note">
+        <span>Article processing charge</span>
+        {context.journal.apcAmount ? (
+          <>
+            <b>
+              {formatMoney(
+                context.journal.apcAmount,
+                context.journal.apcCurrency,
+              )}
+            </b>
+            <p>
+              {context.journal.apcDescription ||
+                "Payable only if the manuscript is accepted. Flutterwave, PayPal, and Paystack are supported where available."}
+            </p>
+          </>
+        ) : (
+          <>
+            <b>No APC</b>
+            <p>
+              This journal does not charge an article processing fee to publish
+              accepted manuscripts.
+            </p>
+          </>
+        )}
+      </div>
+    </JournalCmsPage>
   );
 }

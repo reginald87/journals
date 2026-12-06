@@ -97,6 +97,10 @@ export async function updateJournalSettings(formData: FormData) {
   const apcRaw = text(formData, "apcAmount");
   const apcAmount = apcRaw ? Math.round(Number(apcRaw) * 100) : null;
   const apcCurrency = text(formData, "apcCurrency").toUpperCase() || "USD";
+  const callForPapersDeadlineRaw = text(formData, "callForPapersDeadline");
+  const callForPapersDeadline = callForPapersDeadlineRaw
+    ? new Date(`${callForPapersDeadlineRaw}T00:00:00`)
+    : null;
 
   if (!name || !newSlug || !subdomain) {
     journalBack(journal.slug, "", {
@@ -113,6 +117,15 @@ export async function updateJournalSettings(formData: FormData) {
   if (!PAYMENT_CURRENCIES.includes(apcCurrency)) {
     journalBack(journal.slug, "", {
       error: "Choose a supported article processing charge currency.",
+    });
+  }
+
+  if (
+    callForPapersDeadlineRaw &&
+    Number.isNaN(callForPapersDeadline?.getTime() ?? Number.NaN)
+  ) {
+    journalBack(journal.slug, "", {
+      error: "Enter a valid deadline for the call for papers.",
     });
   }
 
@@ -143,6 +156,11 @@ export async function updateJournalSettings(formData: FormData) {
         apcAmount,
         apcCurrency,
         apcDescription: text(formData, "apcDescription"),
+        callForPapersTitle: text(formData, "callForPapersTitle"),
+        callForPapersSummary: text(formData, "callForPapersSummary"),
+        callForPapersDeadline,
+        callForPapersUrl: optional(formData, "callForPapersUrl"),
+        callForPapersActive: flag(formData, "callForPapersActive"),
         logoUrl: optional(formData, "logoUrl"),
         coverUrl: optional(formData, "coverUrl"),
         isPublished: flag(formData, "isPublished"),
