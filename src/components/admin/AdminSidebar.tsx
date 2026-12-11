@@ -66,6 +66,12 @@ export function AdminSidebar({
           >
             Payments
           </Link>
+          <Link
+            href="/admin/account"
+            className={linkClass(pathname, "/admin/account")}
+          >
+            My account
+          </Link>
         </div>
 
         <div className="admin-nav-section">
