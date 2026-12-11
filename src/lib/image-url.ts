@@ -69,13 +69,14 @@ export function imageListJson(list: Array<string | ImageItem>) {
 
 export function mediaHref(value: string | null | undefined) {
   if (!value) return null;
-  if (/^(https?:|data:|blob:)/i.test(value) || value.startsWith("/")) {
-    return value;
-  }
+  if (/^(https?:|data:|blob:)/i.test(value)) return value;
+  const base = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
+  if (value.startsWith("/")) return base ? `${base}${value}` : value;
   const encoded = value
     .split("/")
     .filter(Boolean)
     .map((part) => encodeURIComponent(part))
     .join("/");
-  return `/api/media/${encoded}`;
+  const path = `/api/media/${encoded}`;
+  return base ? `${base}${path}` : path;
 }
