@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
@@ -129,31 +129,31 @@ model Publisher {
   id           String   @id @default(cuid())
   name         String
   slug         String   @unique
-  description  String   @default("")
+  description String @db.LongText @default("")
   logoUrl      String?
   websiteUrl   String?
   contactEmail String?
   primaryColor String   @default("#172b4d")
   accentColor  String   @default("#c5a45e")
-  footerText   String   @default("")
-  heroImages     String  @default("[]")
-  heroKicker     String  @default("")
-  heroTitle      String  @default("")
-  heroLead       String  @default("")
+  footerText String @db.LongText @default("")
+  heroImages String @db.LongText @default("[]")
+  heroKicker String @db.LongText @default("")
+  heroTitle String @db.LongText @default("")
+  heroLead String @db.LongText @default("")
   heroInterval   Int     @default(6000)
-  seoTitle       String  @default("")
-  seoDescription String  @default("")
+  seoTitle String @db.LongText @default("")
+  seoDescription String @db.LongText @default("")
   ogImage        String?
-  utilityTagline String  @default("")
-  utilityLinks   String  @default("[]")
-  pathwayCards   String  @default("[]")
-  publishIntro   String  @default("")
-  publishCards   String  @default("[]")
-  aboutIntro     String  @default("")
-  principles     String  @default("[]")
-  footerColumns  String  @default("[]")
-  footerNote     String  @default("")
-  featuredCarousels String @default("[]")
+  utilityTagline String @db.LongText @default("")
+  utilityLinks String @db.LongText @default("[]")
+  pathwayCards String @db.LongText @default("[]")
+  publishIntro String @db.LongText @default("")
+  publishCards String @db.LongText @default("[]")
+  aboutIntro String @db.LongText @default("")
+  principles String @db.LongText @default("[]")
+  footerColumns String @db.LongText @default("[]")
+  footerNote String @db.LongText @default("")
+  featuredCarousels String @db.LongText @default("[]")
   showFeatured   Boolean @default(true)
   showSubjects   Boolean @default(true)
   showCatalogue  Boolean @default(true)
@@ -172,11 +172,11 @@ model Journal {
   publisher        Publisher @relation(fields: [publisherId], references: [id], onDelete: Cascade)
   name             String
   shortName        String    @default("")
-  coverTitle       String    @default("")
+  coverTitle String @db.LongText @default("")
   slug             String    @unique
   subdomain        String    @unique
-  tagline          String    @default("")
-  description      String    @default("")
+  tagline String @db.LongText @default("")
+  description String @db.LongText @default("")
   issn             String?
   eissn            String?
   discipline       String    @default("")
@@ -185,27 +185,27 @@ model Journal {
   peerReviewModel  String?
   contactEmail     String?
   submissionEmail  String?
-  heroKicker       String    @default("")
-  heroTitle        String    @default("")
-  heroSubtitle     String    @default("")
+  heroKicker String @db.LongText @default("")
+  heroTitle String @db.LongText @default("")
+  heroSubtitle String @db.LongText @default("")
   accentColor      String    @default("#c5a45e")
   backgroundColor  String    @default("#172b4d")
   apcAmount        Int?
   apcCurrency      String    @default("USD")
-  apcDescription   String    @default("")
-  callForPapersTitle    String    @default("")
-  callForPapersSummary  String    @default("")
+  apcDescription String @db.LongText @default("")
+  callForPapersTitle String @db.LongText @default("")
+  callForPapersSummary String @db.LongText @default("")
   callForPapersDeadline DateTime?
   callForPapersUrl      String?
   callForPapersActive   Boolean   @default(false)
-  heroImages            String    @default("[]")
+  heroImages String @db.LongText @default("[]")
   heroInterval          Int       @default(6000)
-  toplineNote           String    @default("")
-  heroMetrics           String    @default("[]")
-  exploreCards          String    @default("[]")
-  standards             String    @default("[]")
-  footerColumns         String    @default("[]")
-  footerNote            String    @default("")
+  toplineNote String @db.LongText @default("")
+  heroMetrics String @db.LongText @default("[]")
+  exploreCards String @db.LongText @default("[]")
+  standards String @db.LongText @default("[]")
+  footerColumns String @db.LongText @default("[]")
+  footerNote String @db.LongText @default("")
   logoUrl          String?
   coverUrl         String?
   isPublished      Boolean   @default(false)
@@ -236,8 +236,8 @@ model JournalPage {
   journal   Journal     @relation(fields: [journalId], references: [id], onDelete: Cascade)
   title     String
   slug      String
-  excerpt   String      @default("")
-  body      String      @default("")
+  excerpt String @db.LongText @default("")
+  body String @db.LongText @default("")
   sortOrder Int         @default(0)
   isVisible Boolean     @default(true)
   blocks    PageBlock[]
@@ -253,8 +253,8 @@ model PageBlock {
   page      JournalPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
   kind      PageBlockKind @default(RICH_TEXT)
   heading   String      @default("")
-  body      String      @default("")
-  settings  String      @default("{}")
+  body String @db.LongText @default("")
+  settings String @db.LongText @default("{}")
   sortOrder Int         @default(0)
   isVisible Boolean     @default(true)
 
@@ -284,7 +284,7 @@ model EditorialMember {
   name        String
   role        String
   affiliation String   @default("")
-  bio         String   @default("")
+  bio String @db.LongText @default("")
   email       String?
   photoUrl    String?
   sortOrder   Int      @default(0)
@@ -300,7 +300,7 @@ model Section {
   journal     Journal      @relation(fields: [journalId], references: [id], onDelete: Cascade)
   name        String
   slug        String
-  summary     String       @default("")
+  summary String @db.LongText @default("")
   articles    Article[]
   submissions Submission[]
   createdAt   DateTime     @default(now())
@@ -317,7 +317,7 @@ model Issue {
   number      Int?
   year        Int
   title       String    @default("")
-  description String    @default("")
+  description String @db.LongText @default("")
   coverUrl    String?
   publishedAt DateTime?
   isCurrent   Boolean   @default(false)
@@ -340,8 +340,8 @@ model Article {
   submissionId  String?       @unique
   submission    Submission?   @relation(fields: [submissionId], references: [id], onDelete: SetNull)
   title         String
-  abstract      String        @default("")
-  keywords      String        @default("[]")
+  abstract String @db.LongText @default("")
+  keywords String @db.LongText @default("[]")
   doi           String?
   startPage     String?
   endPage       String?
@@ -405,13 +405,13 @@ model Submission {
   assignedEditor   User?            @relation("SubmissionEditor", fields: [assignedEditorId], references: [id], onDelete: SetNull)
   referenceCode    String           @unique
   title            String
-  abstract         String           @default("")
-  keywords         String           @default("[]")
+  abstract String @db.LongText @default("")
+  keywords String @db.LongText @default("[]")
   language         String           @default("en")
-  coverLetter      String           @default("")
-  competingInterests String         @default("")
-  funding          String           @default("")
-  dataAvailability String           @default("")
+  coverLetter String @db.LongText @default("")
+  competingInterests String @db.LongText @default("")
+  funding String @db.LongText @default("")
+  dataAvailability String @db.LongText @default("")
   status           SubmissionStatus @default(DRAFT)
   currentRound     Int              @default(0)
   submittedAt      DateTime?
@@ -455,7 +455,7 @@ model SuggestedReviewer {
   name         String
   email        String
   affiliation  String     @default("")
-  notes        String     @default("")
+  notes String @db.LongText @default("")
   sortOrder    Int        @default(0)
 
   @@index([submissionId])
@@ -502,8 +502,8 @@ model Review {
   assignmentId      String               @unique
   assignment        ReviewerAssignment   @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
   recommendation    ReviewRecommendation
-  commentsToAuthor  String               @default("")
-  commentsToEditor  String               @default("")
+  commentsToAuthor String @db.LongText @default("")
+  commentsToEditor String @db.LongText @default("")
   attachmentUrl     String?
   submittedAt       DateTime?
 
@@ -519,7 +519,7 @@ model EditorialDecision {
   editorId     String
   editor       User         @relation(fields: [editorId], references: [id])
   decision     DecisionType
-  comments     String       @default("")
+  comments String @db.LongText @default("")
   decidedAt    DateTime     @default(now())
 
   @@index([submissionId, decidedAt])
@@ -547,7 +547,7 @@ model SubmissionComment {
   submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
   authorId     String
   author       User       @relation("SubmissionComments", fields: [authorId], references: [id], onDelete: Cascade)
-  body         String
+  body String @db.LongText @default("")
   isInternal   Boolean    @default(false)
   createdAt    DateTime   @default(now())
 
@@ -626,7 +626,7 @@ model Payment {
   checkoutUrl         String?
   payerEmail          String
   payerName           String
-  metadata            String          @default("{}")
+  metadata String @db.LongText @default("{}")
   failureReason       String?
   paidAt              DateTime?
   createdAt           DateTime        @default(now())
@@ -648,7 +648,7 @@ model Notification {
   recipientEmail String
   kind           String
   subject        String
-  body           String
+  body String @db.LongText @default("")
   provider       String             @default("smtp")
   status         NotificationStatus @default(PENDING)
   error          String?
@@ -670,8 +670,8 @@ model CmsAuditLog {
   action     String
   entityType String
   entityId   String
-  summary    String   @default("")
-  metadata   String   @default("{}")
+  summary String @db.LongText @default("")
+  metadata String @db.LongText @default("{}")
   createdAt  DateTime @default(now())
 
   @@index([journalId, createdAt])

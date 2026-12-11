@@ -1,10 +1,10 @@
 # Integris Scholarly Publications Platform
 
-A multi-journal publishing platform for **Integris Scholarly Publications Limited**. It provides a publisher directory, per-journal public sites, an admin CMS, and an OJS-inspired manuscript workflow (submission → review/decision → production → publication).
+A multi-journal publishing platform for **Integris Scholarly Publications Limited**. It provides a publisher directory, per-journal public sites, an admin CMS, and an OJS-inspired manuscript workflow (submission -> review/decision -> production -> publication).
 
-Built with Next.js (App Router, TypeScript), Prisma, and SQLite for local development (configurable via `DATABASE_URL`).
+Built with Next.js (App Router, TypeScript), Prisma, and MySQL.
 
-## What’s included
+## What's included
 
 - Publisher directory (`/`) with featured journals, subjects, catalogue, latest articles, calls for papers, and CMS-managed content.
 - Journal sites (`/journals/[slug]` and subdomain routing) with home, about/scope/editorial/policies/authors, current issue, archives, articles, contact, and manuscript submission.
@@ -13,12 +13,13 @@ Built with Next.js (App Router, TypeScript), Prisma, and SQLite for local develo
 - Publishing: scheduled publication release endpoint (`/api/cron/publish-scheduled`, secret-protected) that makes due articles live and sends notifications.
 - Storage: local disk by default; S3-compatible object storage supported via env config.
 
-## Local setup
+## Local setup (MySQL)
 
 ```bash
 npm install
 Copy-Item .env.example .env
-npm run db:migrate
+# set DATABASE_URL in .env to your MySQL connection string
+npm run db:migrate:deploy
 npm run db:seed
 npm run dev
 ```
@@ -35,25 +36,49 @@ Change these for any shared/production environment.
 ## Key scripts
 
 ```bash
-npm run dev          # start dev server
-npm run lint         # eslint
-npm run typecheck    # next typegen + tsc --noEmit
-npm run test         # node/tsx tests
-npm run build        # production build
-npm run start        # run production build
-npm run db:migrate   # prisma migrate dev
-npm run db:seed      # seed publisher/journals/admin
-npm run db:studio    # prisma studio
+npm run dev               # start dev server
+npm run lint              # eslint
+npm run typecheck         # next typegen + tsc --noEmit
+npm run test              # node/tsx tests
+npm run build             # production build
+npm run start             # run production build
+npm run db:migrate        # create/apply migration in dev
+npm run db:migrate:deploy # apply migrations in production/CI
+npm run db:seed           # seed publisher/journals/admin (fresh DB)
+npm run db:import         # import prisma/data-export.json into the DB
+npm run db:export         # export current DB to prisma/data-export.json
+npm run db:studio         # prisma studio
 ```
 
-## Environment / deployment notes
+## Deploy to Hostinger (Git + MySQL)
 
-- Copy `.env.example` and set real values. Required in practice: `DATABASE_URL`, `NEXT_PUBLIC_SITE_URL`, mail (`SMTP_*`), and `CRON_SECRET`.
-- Payments (optional per journal/APC): Flutterwave/Paystack/PayPal keys + webhook secrets.
-- File storage: defaults to local (`private/uploads/`). For production use S3-compatible storage (`STORAGE_DRIVER=s3` and `S3_*` values).
-- Subdomains: middleware rewrites `<journal-subdomain>.<host>` to `/journals/[slug]`. Configure wildcard DNS/TLS and point journal subdomains at the app; root host serves the publisher directory.
-- Scheduled publishing: configure a cron to call `GET/POST /api/cron/publish-scheduled` with `Authorization: Bearer $CRON_SECRET` (or `x-cron-secret`). `vercel.json` includes a 5-minute Vercel cron config.
-- Database: schema is currently SQLite (`prisma/schema.prisma`). Use SQLite for local/dev; for production MySQL, switch the Prisma datasource/provider and run migrations in that environment before deploy.
+1. **Create a MySQL database** in Hostinger hPanel (Databases -> MySQL). Note the host, database name, username, and password.
+2. **Set environment variables** (hPanel / Node.js app settings, or a server `.env` - never commit `.env`):
+   - `DATABASE_URL="mysql://USER:PASSWORD@HOST:3306/DATABASE_NAME"`
+   - `NEXT_PUBLIC_SITE_URL="https://yourdomain.com"` (and `APP_URL` if used)
+   - `CRON_SECRET` - a long random secret
+   - `SMTP_*` values for real email
+   - Payment keys/webhook secrets only if you enable payments
+   - `STORAGE_DRIVER`/`S3_*` if you use object storage (recommended; local `private/uploads/` is not durable on many hosts)
+3. **Deploy the code** via Git (Hostinger Git deployment). On the server run:
+   ```bash
+   npm ci
+   npx prisma generate
+   npm run db:migrate:deploy
+   npm run build
+   npm run start
+   ```
+4. **Load data (once, after migrations, on an empty DB):**
+   - Fresh install: `npm run db:seed` (creates publisher, 8 journals, admin user).
+   - Existing content: `npm run db:import` (imports `prisma/data-export.json` snapshot). Review/rotate seeded passwords after import.
+5. **Subdomains:** point your root domain and wildcard `*.yourdomain.com` at the app and enable wildcard TLS. The middleware rewrites `<journal-subdomain>.<host>` to the matching journal.
+6. **Scheduled publishing cron:** call `GET/POST https://yourdomain.com/api/cron/publish-scheduled` every 5 minutes with header `Authorization: Bearer $CRON_SECRET` (Hostinger cron / external cron). `vercel.json` is provided for Vercel-style cron.
+
+### Notes
+
+- `prisma/data-export.json` is a snapshot of current content (publisher, journals, pages/navigation, users, sample articles). Sessions/notifications/audit logs are excluded.
+- `private/uploads/` holds local files and is git-ignored; use S3-compatible storage for durable production uploads.
+- `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` control the seeded admin account.
 
 ## Project map
 
@@ -61,9 +86,11 @@ npm run db:studio    # prisma studio
 src/app/                 App Router pages (publisher, journals, admin, author, reviewer, APIs)
 src/components/          UI components (journal, directory, admin, author)
 src/lib/                 Auth, DB, actions, queries, storage, payments, publishing, email
-prisma/schema.prisma     Data model
+prisma/schema.prisma     Data model (MySQL)
 prisma/seed.ts           Seed data (publisher, 8 journals, admin)
-prisma/migrations/       Prisma migrations
+prisma/import-data.ts    Import prisma/data-export.json into DB
+prisma/export-data.ts    Export DB to prisma/data-export.json
+prisma/migrations/       Prisma migrations (MySQL baseline)
 public/                  Static assets
 prototype/               Original static design prototypes/reference
 ```
