@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "npm run recover-db && npm run seed-db",
+    "prebuild": "npm run recover-db",
     "build": "next build --webpack",
     "recover-db": "node scripts/recover-db.mjs",
     "seed-db": "prisma db seed",
