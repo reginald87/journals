@@ -21,22 +21,25 @@ const sourceSerif = Source_Serif_4({
 
 export async function generateMetadata(): Promise<Metadata> {
   const publisher = await getPublisher();
-  const favicon =
-    mediaHref((publisher as { faviconUrl?: string | null } | null)?.faviconUrl) ??
-    "/icon.svg";
+  const favicon = mediaHref(
+    (publisher as { faviconUrl?: string | null } | null)?.faviconUrl,
+  );
 
   return {
     metadataBase: new URL(
       process.env.NEXT_PUBLIC_SITE_URL ?? process.env.APP_URL ?? "http://localhost:3000",
     ),
-    icons: {
-      icon: [
-        { url: favicon },
-        { url: "/favicon.ico", sizes: "any" },
-      ],
-      shortcut: favicon,
-      apple: favicon,
-    },
+    icons: favicon
+      ? {
+          icon: [{ url: favicon }],
+          shortcut: favicon,
+          apple: favicon,
+        }
+      : {
+          icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+          shortcut: "/icon.svg",
+          apple: "/icon.svg",
+        },
     title: {
       default: "Integris Scholarly Publications Limited",
       template: "%s ? Integris Scholarly Publications Limited",
