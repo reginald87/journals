@@ -36,21 +36,7 @@ export async function getJournalSiteHref(journal: {
   slug: string;
   subdomain: string;
 }) {
-  const headerList = await headers();
-  const rawHost = headerList.get("x-forwarded-host") ?? headerList.get("host");
-
-  if (!rawHost) return `/journals/${journal.slug}`;
-
-  const [hostname, port] = rawHost.split(":");
-  if (hostname === "localhost" || hostname.endsWith(".localhost")) {
-    return `/journals/${journal.slug}`;
-  }
-
-  const protocol =
-    headerList.get("x-forwarded-proto") ??
-    (process.env.NODE_ENV === "development" ? "http" : "https");
-
-  return `${protocol}://${journal.subdomain}.${hostname}${port ? `:${port}` : ""}`;
+  return `/journals/${journal.slug}`;
 }
 
 export function withBase(basePath: string, path: string) {
