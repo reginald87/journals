@@ -39,10 +39,5 @@ export function ArticleMetrics({
     return () => document.removeEventListener("click", handler);
   }, [articleId]);
 
-  return (
-    <div className="article-metrics" aria-label="Article metrics">
-      <span><strong>{viewCount.toLocaleString()}</strong> Views</span>
-      <span><strong>{downloadCount.toLocaleString()}</strong> Downloads</span>
-    </div>
-  );
+  return null;
 }
