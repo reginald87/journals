@@ -174,6 +174,19 @@ export default async function EditIssuePage({
             ) : null}
           </div>
           <div className="admin-field">
+            <label htmlFor="pdfFile">Issue PDF (full issue)</label>
+            <input id="pdfFile" name="pdfFile" type="file" accept="application/pdf" />
+            <span className="admin-hint">Upload a full-issue PDF for visitors to download.</span>
+            {(issue as { pdfUrl?: string | null }).pdfUrl ? (
+              <div className="admin-media-preview">
+                <a className="admin-link" href={mediaHref((issue as { pdfUrl?: string | null }).pdfUrl) ?? "#"} target="_blank" rel="noreferrer">Current issue PDF</a>
+                <label className="admin-check">
+                  <input type="checkbox" name="removePdf" /> Remove current issue PDF
+                </label>
+              </div>
+            ) : null}
+          </div>
+          <div className="admin-field">
             <label className="admin-checkbox">
               <input
                 type="checkbox"

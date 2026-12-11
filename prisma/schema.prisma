@@ -320,6 +320,7 @@ model Issue {
   title       String    @default("")
   description String @db.LongText @default("")
   coverUrl    String?
+  pdfUrl      String?
   publishedAt DateTime?
   isCurrent   Boolean   @default(false)
   articles    Article[]
@@ -349,6 +350,8 @@ model Article {
   language      String        @default("en")
   license       String?
   pdfUrl        String?
+  viewCount     Int           @default(0)
+  downloadCount Int           @default(0)
   status        ArticleStatus @default(DRAFT)
   isFeatured    Boolean       @default(false)
   submittedAt   DateTime      @default(now())

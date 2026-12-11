@@ -86,6 +86,15 @@ export default async function EditArticlePage({
         </div>
       ) : null}
 
+      <div className="admin-card">
+        <h2>Article metrics</h2>
+        <p>Public engagement for this article.</p>
+        <div className="admin-form-grid">
+          <div className="admin-field"><label>Views</label><input value={String((article as { viewCount?: number }).viewCount ?? 0)} readOnly /></div>
+          <div className="admin-field"><label>Downloads</label><input value={String((article as { downloadCount?: number }).downloadCount ?? 0)} readOnly /></div>
+        </div>
+      </div>
+
       <form className="admin-card" action={updateArticle}>
         <input type="hidden" name="journalSlug" value={journal.slug} />
         <input type="hidden" name="articleId" value={article.id} />

@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { ArticleMetrics } from "@/components/journal/ArticleMetrics";
 import { getJournalContext } from "@/lib/journal-context";
 import { articleFileHref, doiUrl } from "@/lib/publishing";
-import { getArticle } from "@/lib/queries";
+import { getArticle, getRelatedArticles } from "@/lib/queries";
 import { withBase } from "@/lib/site";
 
 function parseKeywords(value: string) {
@@ -69,6 +70,7 @@ export default async function ArticlePage({
   const { journal, basePath } = context;
   const article = await getArticle(journal.id, articleId);
   if (!article) notFound();
+  const related = await getRelatedArticles(journal.id, article.id, article.sectionId);
 
   const keywords = parseKeywords(article.keywords);
   const publishedDate = article.publishedAt
@@ -79,6 +81,7 @@ export default async function ArticlePage({
 
   return (
     <>
+      <ArticleMetrics articleId={article.id} viewCount={(article as { viewCount?: number }).viewCount ?? 0} downloadCount={(article as { downloadCount?: number }).downloadCount ?? 0} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -232,8 +235,8 @@ export default async function ArticlePage({
           </div>
 
           {pdfHref ? (
-            <a className="article-download" href={pdfHref} target="_blank" rel="noreferrer">
-              Download PDF ↗
+            <a className="article-download" href={pdfHref} target="_blank" rel="noreferrer" data-track-download="1">
+              Download PDF
             </a>
           ) : (
             <div className="editor-placeholder">
@@ -241,8 +244,33 @@ export default async function ArticlePage({
             </div>
           )}
 
+          <div className="article-fact-box">
+            <h3>METRICS &amp; ACTIONS</h3>
+            <dl>
+              <div><dt>Views</dt><dd>{((article as { viewCount?: number }).viewCount ?? 0).toLocaleString()}</dd></div>
+              <div><dt>Downloads</dt><dd>{((article as { downloadCount?: number }).downloadCount ?? 0).toLocaleString()}</dd></div>
+            </dl>
+            <p style={{ marginTop: 12 }}>
+              <a className="arrow-link" href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(article.title)}`} target="_blank" rel="noreferrer">Share on X</a>
+            </p>
+            <p>
+              <a className="arrow-link" href={`mailto:?subject=${encodeURIComponent(article.title)}&body=${encodeURIComponent(article.title)}`}>Share by email</a>
+            </p>
+          </div>
+
+          {related.length ? (
+            <div className="article-fact-box">
+              <h3>RELATED ARTICLES</h3>
+              {related.map((item) => (
+                <p key={item.id} style={{ marginBottom: 10 }}>
+                  <a className="arrow-link" href={withBase(basePath, `articles/${item.id}`)}>{item.title}</a>
+                </p>
+              ))}
+            </div>
+          ) : null}
+
           <a className="arrow-link" href={withBase(basePath, "current-issue")}>
-            Back to current issue <span>→</span>
+            Back to current issue
           </a>
         </aside>
       </section>

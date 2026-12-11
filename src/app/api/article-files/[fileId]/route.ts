@@ -19,12 +19,15 @@ export async function GET(
 
   const file = await db.articleFile.findUnique({
     where: { id: fileId },
-    include: { article: { select: { journalId: true } } },
+    include: { article: { select: { id: true, journalId: true, status: true, publishedAt: true } } },
   });
 
   if (!file) notFound();
 
-  if (!file.isPublic) {
+  const now = new Date();
+  const isPubliclyVisible = file.article.status === "PUBLISHED" && (!file.article.publishedAt || file.article.publishedAt <= now);
+
+  if (!file.isPublic || !isPubliclyVisible) {
     const user = await getCurrentUser();
     if (!user) redirect(`/login?next=/api/article-files/${fileId}`);
     if (
@@ -33,6 +36,10 @@ export async function GET(
     ) {
       notFound();
     }
+  }
+
+  if (file.isPublic && isPubliclyVisible) {
+    await db.article.update({ where: { id: file.article.id }, data: { downloadCount: { increment: 1 } } }).catch(() => undefined);
   }
 
   const signedUrl = await getSubmissionFileDownloadUrl(file.storageKey);

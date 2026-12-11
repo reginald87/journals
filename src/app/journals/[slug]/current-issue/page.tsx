@@ -82,6 +82,11 @@ export default async function CurrentIssuePage({
           )}
 
           <h2 id="articles">Articles in this issue</h2>
+          {issue && (issue as { pdfUrl?: string | null }).pdfUrl ? (
+            <p style={{ marginBottom: 24 }}>
+              <a className="btn-primary" href={`/api/issues/${issue.id}/file`} target="_blank" rel="noreferrer">Download full issue (PDF)</a>
+            </p>
+          ) : null}
           {issue ? (
             <ArticleList articles={issue.articles} basePath={basePath} />
           ) : (

@@ -1,0 +1,6 @@
+-- AlterTable
+ALTER TABLE `Issue` ADD COLUMN `pdfUrl` VARCHAR(191) NULL;
+
+-- AlterTable
+ALTER TABLE `Article` ADD COLUMN `viewCount` INTEGER NOT NULL DEFAULT 0,
+    ADD COLUMN `downloadCount` INTEGER NOT NULL DEFAULT 0;

@@ -261,6 +261,7 @@ export async function createIssue(formData: FormData) {
   const isCurrent = flag(formData, "isCurrent");
   const publishedAt = dateValue(formData, "publishedAt");
   const [coverFile] = imageFiles(formData, "coverFile");
+  const [pdfFile] = (formData.getAll("pdfFile") as unknown[]).filter((e): e is File => e instanceof File && e.size > 0);
   const issueSlug =
     slugify(text(formData, "issueSlug") || title) ||
     (volume || number ? `volume-${volume ?? "na"}-issue-${number ?? "na"}-${year}` : null);
@@ -278,6 +279,7 @@ export async function createIssue(formData: FormData) {
           title,
           description: text(formData, "description"),
           coverUrl: null,
+          pdfUrl: null,
           publishedAt,
           isCurrent,
         },
@@ -311,6 +313,20 @@ export async function createIssue(formData: FormData) {
     } catch (error) {
       journalBack(journal.slug, "/issues", {
         error: error instanceof Error ? error.message : "Cover upload failed.",
+      });
+    }
+  }
+
+  if (pdfFile) {
+    try {
+      const { putSubmissionFile } = await import("@/lib/storage");
+      const { buildStorageKey } = await import("@/lib/uploads");
+      const key = buildStorageKey("media/journals", journal.id, `issues/${issueId}`, pdfFile.name);
+      await putSubmissionFile(key, Buffer.from(await pdfFile.arrayBuffer()), { contentType: pdfFile.type || "application/pdf" });
+      await db.issue.update({ where: { id: issueId }, data: { pdfUrl: key } });
+    } catch (error) {
+      journalBack(journal.slug, "/issues", {
+        error: error instanceof Error ? error.message : "Issue PDF upload failed.",
       });
     }
   }
@@ -365,6 +381,23 @@ export async function updateIssue(formData: FormData) {
     }
   }
 
+  let pdfUrl = (issue as { pdfUrl?: string | null }).pdfUrl ?? null;
+  if (flag(formData, "removePdf")) pdfUrl = null;
+  const [pdfFile] = (formData.getAll("pdfFile") as unknown[]).filter((e): e is File => e instanceof File && e.size > 0);
+  if (pdfFile) {
+    try {
+      const { putSubmissionFile } = await import("@/lib/storage");
+      const { buildStorageKey } = await import("@/lib/uploads");
+      const key = buildStorageKey("media/journals", journal.id, `issues/${issue.id}`, pdfFile.name);
+      await putSubmissionFile(key, Buffer.from(await pdfFile.arrayBuffer()), { contentType: pdfFile.type || "application/pdf" });
+      pdfUrl = key;
+    } catch (error) {
+      journalBack(journal.slug, `/issues/${issue.id}`, {
+        error: error instanceof Error ? error.message : "Issue PDF upload failed.",
+      });
+    }
+  }
+
   try {
     await db.$transaction(async (tx) => {
       if (isCurrent) {
@@ -384,6 +417,7 @@ export async function updateIssue(formData: FormData) {
           title,
           description: text(formData, "description"),
           coverUrl,
+          pdfUrl,
           publishedAt: dateValue(formData, "publishedAt"),
           isCurrent,
         },

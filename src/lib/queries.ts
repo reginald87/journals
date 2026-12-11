@@ -222,6 +222,25 @@ export const getJournalArticles = cache(async (journalId: string) => {
   });
 });
 
+export const getRelatedArticles = cache(async (journalId: string, articleId: string, sectionId?: string | null) => {
+  const now = new Date();
+  return db.article.findMany({
+    where: {
+      journalId,
+      id: { not: articleId },
+      status: "PUBLISHED",
+      OR: [{ publishedAt: null }, { publishedAt: { lte: now } }],
+      ...(sectionId ? { sectionId } : {}),
+    },
+    orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+    take: 4,
+    include: {
+      issue: true,
+      authors: { orderBy: { sortOrder: "asc" }, take: 3 },
+    },
+  });
+});
+
 export const getSections = cache(async (journalId: string) => {
   return db.section.findMany({
     where: { journalId },
