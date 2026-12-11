@@ -179,7 +179,7 @@ export default async function PublisherDirectoryPage({
               ? [
                   {
                     label: "Contact",
-                    href: `mailto:${publisher.contactEmail}`,
+                    href: "/contact",
                   },
                 ]
               : []),
@@ -287,6 +287,7 @@ export default async function PublisherDirectoryPage({
             <a href="#subjects">Subjects</a>
             <a href="#publish">Publish</a>
             <a href="#about">About</a>
+            <a href="/contact">Contact</a>
           </nav>
 
           <a className="masthead-cta" href="#catalogue">
@@ -358,6 +359,12 @@ export default async function PublisherDirectoryPage({
                 </a>
                 <a href={submitHref}>
                   Submit your manuscript
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <path d="M5 15 15 5M7 5h8v8" />
+                  </svg>
+                </a>
+                <a href="/contact">
+                  Contact us
                   <svg viewBox="0 0 20 20" aria-hidden="true">
                     <path d="M5 15 15 5M7 5h8v8" />
                   </svg>

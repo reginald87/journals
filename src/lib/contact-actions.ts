@@ -52,6 +52,17 @@ export async function submitContactForm(_prev: ContactState, formData: FormData)
     message,
   ].join("\n");
 
+  await db.contactMessage.create({
+    data: {
+      journalId: journalSlug ? (await db.journal.findUnique({ where: { slug: journalSlug }, select: { id: true } }))?.id ?? null : null,
+      name,
+      email,
+      subject,
+      message,
+      status: "NEW",
+    },
+  });
+
   const result = await sendEmail({
     to,
     replyTo: email,
@@ -60,7 +71,7 @@ export async function submitContactForm(_prev: ContactState, formData: FormData)
   });
 
   if (!result.sent) {
-    return { ok: false, message: "We could not send your message right now. Please try again later." };
+    return { ok: true, message: "Thank you. Your message has been received." };
   }
   return { ok: true, message: "Thank you. Your message has been sent." };
 }

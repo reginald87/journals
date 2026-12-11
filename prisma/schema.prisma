@@ -224,6 +224,7 @@ model Journal {
   auditLogs        CmsAuditLog[]
   notifications    Notification[]
   payments         Payment[]
+  contactMessages  ContactMessage[]
 
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
@@ -585,6 +586,7 @@ model User {
   auditLogs           CmsAuditLog[]        @relation("AuditActor")
   notifications       Notification[]
   payments            Payment[]            @relation("PaymentPayer")
+  contactReplies      ContactMessage[]     @relation("ContactReplies")
 }
 
 model Session {
@@ -681,3 +683,25 @@ model CmsAuditLog {
   @@index([journalId, createdAt])
   @@index([entityType, entityId])
 }
+
+model ContactMessage {
+  id          String    @id @default(cuid())
+  journalId   String?
+  journal     Journal?  @relation(fields: [journalId], references: [id], onDelete: SetNull)
+  name        String
+  email       String
+  subject     String
+  message     String    @db.LongText
+  status      String    @default("NEW")
+  replySubject String?
+  replyBody   String?   @db.LongText
+  repliedAt   DateTime?
+  repliedById String?
+  repliedBy   User?     @relation("ContactReplies", fields: [repliedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([journalId, createdAt])
+  @@index([status, createdAt])
+}
+

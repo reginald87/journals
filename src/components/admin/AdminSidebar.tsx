@@ -84,6 +84,13 @@ export function AdminSidebar({
           >
             My account
           </Link>
+
+          <Link
+            href="/admin/contacts"
+            className={linkClass(pathname, "/admin/contacts")}
+          >
+            Contact messages
+          </Link>
         </div>
 
         <div className="admin-nav-section">
