@@ -68,6 +68,13 @@ npm run db:studio         # prisma studio
    npm run build
    npm run start
    ```
+   If a migration fails with `P3009` (failed migration recorded), inspect/fix the DB then resolve it:
+   ```bash
+   npx prisma migrate resolve --applied 20260512000000_mysql_init
+   # or: npx prisma migrate resolve --rolled-back 20260512000000_mysql_init
+   npm run db:migrate:deploy
+   ```
+   Run migrations as a separate deploy/SSH step (not during build) so a DB issue does not block app builds.
 4. **Load data (once, after migrations, on an empty DB):**
    - Fresh install: `npm run db:seed` (creates publisher, 8 journals, admin user).
    - Existing content: `npm run db:import` (imports `prisma/data-export.json` snapshot). Review/rotate seeded passwords after import.
