@@ -19,9 +19,11 @@ function linkClass(pathname: string, href: string, exact = false) {
 
 export function AdminSidebar({
   publisherName,
+  publisherLogoUrl,
   journals,
 }: {
   publisherName: string;
+  publisherLogoUrl?: string | null;
   journals: JournalLink[];
 }) {
   const pathname = usePathname();
@@ -29,7 +31,17 @@ export function AdminSidebar({
   return (
     <aside className="admin-sidebar">
       <Link href="/admin" className="admin-brand">
-        <span className="admin-seal">I</span>
+        <span className="admin-seal" style={publisherLogoUrl ? { overflow: "hidden", padding: 0 } : undefined}>
+          {publisherLogoUrl ? (
+            <img
+              src={publisherLogoUrl}
+              alt=""
+              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+            />
+          ) : (
+            "I"
+          )}
+        </span>
         <span>
           <b>{publisherName}</b>
           <small>PUBLISHER CMS</small>

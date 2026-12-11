@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { getAccessibleJournals, requireStaff } from "@/lib/admin";
 import { logout } from "@/lib/auth-actions";
+import { mediaHref } from "@/lib/media";
 import { getPublisher } from "@/lib/queries";
 import "./admin.css";
 
@@ -27,6 +28,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
     <div className="admin-shell">
       <AdminSidebar
         publisherName={publisher?.name ?? "Integris Scholarly Publications"}
+        publisherLogoUrl={mediaHref(publisher?.logoUrl)}
         journals={journals.map((journal) => ({
           id: journal.id,
           name: journal.name,
