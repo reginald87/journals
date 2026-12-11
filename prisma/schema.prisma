@@ -144,6 +144,7 @@ model Publisher {
   seoTitle String @db.LongText @default("")
   seoDescription String @db.LongText @default("")
   ogImage        String?
+  faviconUrl     String?
   utilityTagline String @db.LongText @default("")
   utilityLinks String @db.LongText @default("[]")
   pathwayCards String @db.LongText @default("[]")

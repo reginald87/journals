@@ -96,13 +96,33 @@ export default async function PublisherSettingsPage({
               accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
             />
             <span className="admin-hint">
-              Square mark, 512 × 512 px recommended (PNG or WebP, up to 8 MB).
+              Square mark, 512 x 512 px recommended (PNG or WebP, up to 8 MB).
             </span>
             {publisher.logoUrl ? (
               <div className="admin-media-preview">
                 <img src={mediaHref(publisher.logoUrl) ?? ""} alt="" />
                 <label className="admin-check">
                   <input type="checkbox" name="removeLogo" /> Remove current logo
+                </label>
+              </div>
+            ) : null}
+          </div>
+          <div className="admin-field">
+            <label htmlFor="faviconFile">Favicon / site icon</label>
+            <input
+              id="faviconFile"
+              name="faviconFile"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/svg+xml,image/x-icon"
+            />
+            <span className="admin-hint">
+              Square icon (PNG/SVG/ICO/WebP), 32x32+ recommended, up to 8 MB.
+            </span>
+            {(publisher as { faviconUrl?: string | null }).faviconUrl ? (
+              <div className="admin-media-preview">
+                <img src={mediaHref((publisher as { faviconUrl?: string | null }).faviconUrl) ?? ""} alt="" />
+                <label className="admin-check">
+                  <input type="checkbox" name="removeFavicon" /> Remove current favicon
                 </label>
               </div>
             ) : null}

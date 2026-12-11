@@ -127,18 +127,35 @@ export async function updatePublisherSettings(formData: FormData) {
     }
   }
 
+  let faviconUrl = (publisher as { faviconUrl?: string | null }).faviconUrl ?? null;
+  if (flag(formData, "removeFavicon")) faviconUrl = null;
+  const [faviconFile] = imageFiles(formData, "faviconFile");
+  if (faviconFile) {
+    try {
+      faviconUrl = await saveImageFile(
+        faviconFile,
+        "media/publishers",
+        publisher.id,
+        "favicon",
+      );
+    } catch (error) {
+      redirect(`/admin/publisher?error=${encodeURIComponent(uploadMessage(error))}`);
+    }
+  }
+
   await db.publisher.update({
     where: { id: publisher.id },
     data: {
       name,
       description: text(formData, "description"),
       logoUrl,
+      faviconUrl,
       websiteUrl: optional(formData, "websiteUrl"),
       contactEmail: optional(formData, "contactEmail"),
       primaryColor: text(formData, "primaryColor") || "#172b4d",
       accentColor: text(formData, "accentColor") || "#c5a45e",
       footerText: text(formData, "footerText"),
-    },
+    } as Record<string, unknown>,
   });
 
   await writeAudit({
