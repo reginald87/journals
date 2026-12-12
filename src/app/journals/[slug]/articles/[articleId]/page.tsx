@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArticleMetrics } from "@/components/journal/ArticleMetrics";
 import { getJournalContext } from "@/lib/journal-context";
-import { articleFileHref, doiUrl } from "@/lib/publishing";
+import { articleFileHref, doiUrl, normalizeDoi } from "@/lib/publishing";
 import { getArticle, getRelatedArticles } from "@/lib/queries";
 import { withBase } from "@/lib/site";
 
@@ -76,8 +76,18 @@ export default async function ArticlePage({
   const publishedDate = article.publishedAt
     ? new Intl.DateTimeFormat("en", { dateStyle: "long" }).format(article.publishedAt)
     : null;
-  const pdfFile = article.files.find((file) => file.kind === "PDF");
+  const pdfFile = article.files.find((file) => file.kind === "PDF") ?? article.files[0] ?? null;
   const pdfHref = article.pdfUrl ?? (pdfFile ? articleFileHref(pdfFile) : null);
+  const authorText = article.authors.map((a) => a.name).join(", ") || "Editorial office";
+  const doi = normalizeDoi(article.doi);
+  const doiLink = doiUrl(article.doi);
+  const year = article.publishedAt?.getFullYear() ?? article.issue?.year;
+  const issueLabel = article.issue
+    ? [article.issue.volume ? `Vol. ${article.issue.volume}` : null, article.issue.number ? `No. ${article.issue.number}` : null, `(${article.issue.year})`].filter(Boolean).join(" ")
+    : null;
+  const pages = article.startPage ? `${article.startPage}${article.endPage ? `-${article.endPage}` : ""}` : null;
+  const citation = `${authorText} (${year ?? "n.d."}). ${article.title}. ${journal.name}${issueLabel ? `, ${issueLabel}` : ""}${pages ? `, pp. ${pages}` : ""}.${doi ? ` https://doi.org/${doi}` : ""}`;
+  const bibtex = `@article{${article.id},\n  title={${article.title.replace(/[{}]/g, "")}},\n  author={${article.authors.map((a) => a.name).join(" and ") || "Unknown"}},\n  journal={${journal.name}},\n  year={${year ?? ""}},${article.issue?.volume ? `\n  volume={${article.issue.volume}},` : ""}${article.issue?.number ? `\n  number={${article.issue.number}},` : ""}${pages ? `\n  pages={${pages}},` : ""}${doi ? `\n  doi={${doi}},` : ""}\n}`;
 
   return (
     <>
@@ -173,38 +183,42 @@ export default async function ArticlePage({
           {keywords.length ? (
             <>
               <h2>Keywords</h2>
-              <p>{keywords.join(" · ")}</p>
+              <p className="article-keywords">{keywords.map((k) => <span key={k}>{k}</span>)}</p>
             </>
           ) : null}
 
           {article.authors.length ? (
             <>
               <h2>Authors and affiliations</h2>
-              {article.authors.map((author) => (
-                <p key={author.id}>
-                  <b>{author.name}</b>
-                  {author.affiliation ? ` — ${author.affiliation}` : ""}
-                  {author.orcid ? (
-                    <>
-                      {" "}
-                      <a href={`https://orcid.org/${author.orcid}`} target="_blank" rel="noreferrer">
-                        ORCID {author.orcid}
-                      </a>
-                    </>
-                  ) : null}
-                </p>
-              ))}
+              <div className="article-authors">
+                {article.authors.map((author) => (
+                  <p key={author.id}>
+                    <b>{author.name}</b>{author.isCorresponding ? <span className="article-corresponding">Corresponding author</span> : ""}
+                    {author.affiliation ? <span className="article-affiliation">{author.affiliation}</span> : null}
+                    {author.orcid ? <a href={`https://orcid.org/${author.orcid}`} target="_blank" rel="noreferrer">ORCID {author.orcid}</a> : null}
+                    {author.isCorresponding && author.email ? <a href={`mailto:${author.email}`}>{author.email}</a> : null}
+                  </p>
+                ))}
+              </div>
             </>
           ) : null}
 
+          <h2>How to cite</h2>
+          <p className="article-citation">{citation}</p>
+          <details className="article-cite-details">
+            <summary>BibTeX</summary>
+            <pre>{bibtex}</pre>
+          </details>
+
           {article.files.length ? (
             <>
-              <h2>Full text</h2>
+              <h2>Article files</h2>
               {article.files.map((file) => (
                 <p key={file.id}>
-                  <a className="arrow-link" href={articleFileHref(file)} target="_blank" rel="noreferrer">
-                    {file.fileName} <span>↗</span>
+                  <a className="arrow-link" href={articleFileHref(file)} target="_blank" rel="noreferrer" data-track-download={file.kind === "PDF" ? "1" : undefined}>
+                    {file.fileName} <span>?</span>
                   </a>
+                  <span className="article-file-meta"> {file.kind}</span>
                 </p>
               ))}
             </>
@@ -215,22 +229,14 @@ export default async function ArticlePage({
           <div className="article-fact-box">
             <h3>ARTICLE DETAILS</h3>
             <dl>
-              <div>
-                <dt>Journal</dt>
-                <dd>{journal.shortName || journal.name}</dd>
-              </div>
-              <div>
-                <dt>Section</dt>
-                <dd>{article.section?.name || "Editor to assign"}</dd>
-              </div>
-              <div>
-                <dt>Language</dt>
-                <dd>{article.language.toUpperCase()}</dd>
-              </div>
-              <div>
-                <dt>License</dt>
-                <dd>{article.license || "Editor to confirm"}</dd>
-              </div>
+              <div><dt>Journal</dt><dd>{journal.shortName || journal.name}</dd></div>
+              <div><dt>Section</dt><dd>{article.section?.name || "Editor to assign"}</dd></div>
+              {publishedDate ? <div><dt>Published</dt><dd>{publishedDate}</dd></div> : null}
+              {issueLabel ? <div><dt>Issue</dt><dd>{issueLabel}</dd></div> : null}
+              {pages ? <div><dt>Pages</dt><dd>{pages}</dd></div> : null}
+              <div><dt>License</dt><dd>{article.license || "Editor to confirm"}</dd></div>
+              <div><dt>Language</dt><dd>{article.language.toUpperCase()}</dd></div>
+              {doi ? <div><dt>DOI</dt><dd><a href={doiLink ?? undefined} target="_blank" rel="noreferrer">{doi}</a></dd></div> : <div><dt>DOI</dt><dd>To be assigned</dd></div>}
             </dl>
           </div>
 
@@ -238,24 +244,22 @@ export default async function ArticlePage({
             <a className="article-download" href={pdfHref} target="_blank" rel="noreferrer" data-track-download="1">
               Download PDF
             </a>
-          ) : (
-            <div className="editor-placeholder">
-              PDF TO BE ADDED BY THE EDITOR
-            </div>
-          )}
+          ) : null}
 
           <div className="article-fact-box">
-            <h3>METRICS &amp; ACTIONS</h3>
+            <h3>CITE &amp; SHARE</h3>
+            <p><a className="arrow-link" href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(article.title)}${doiLink ? `&url=${encodeURIComponent(doiLink)}` : ""}`} target="_blank" rel="noreferrer">Share on X</a></p>
+            <p><a className="arrow-link" href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(doiLink ?? "")}`} target="_blank" rel="noreferrer">Share on LinkedIn</a></p>
+            <p><a className="arrow-link" href={`mailto:?subject=${encodeURIComponent(article.title)}&body=${encodeURIComponent(citation)}`}>Share by email</a></p>
+            {doi ? <p><a className="arrow-link" href={doiLink ?? undefined} target="_blank" rel="noreferrer">Open DOI record</a></p> : null}
+          </div>
+
+          <div className="article-fact-box article-metrics-box">
+            <h3>ARTICLE METRICS</h3>
             <dl>
               <div><dt>Views</dt><dd>{((article as { viewCount?: number }).viewCount ?? 0).toLocaleString()}</dd></div>
               <div><dt>Downloads</dt><dd>{((article as { downloadCount?: number }).downloadCount ?? 0).toLocaleString()}</dd></div>
             </dl>
-            <p style={{ marginTop: 12 }}>
-              <a className="arrow-link" href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(article.title)}`} target="_blank" rel="noreferrer">Share on X</a>
-            </p>
-            <p>
-              <a className="arrow-link" href={`mailto:?subject=${encodeURIComponent(article.title)}&body=${encodeURIComponent(article.title)}`}>Share by email</a>
-            </p>
           </div>
 
           {related.length ? (
