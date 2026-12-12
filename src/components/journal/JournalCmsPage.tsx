@@ -28,6 +28,7 @@ export async function JournalCmsPage({
   sectionRight,
   sideLinks,
   children,
+  fallback,
 }: {
   journal: JournalDetail;
   basePath: string;
@@ -39,6 +40,7 @@ export async function JournalCmsPage({
   sectionRight: string;
   sideLinks: SideLink[];
   children?: ReactNode;
+  fallback?: ReactNode;
 }) {
   const page = await getJournalPage(journal.id, slug);
 
@@ -143,9 +145,7 @@ export async function JournalCmsPage({
             ) : null;
           })}
 
-          {!page?.body && (!page?.blocks.length) && !children ? (
-            <p className="large-copy">This information is being prepared by the editorial office. Please check back soon or contact the journal for guidance.</p>
-          ) : null}
+          {!page?.body && !page?.blocks.length ? (fallback ?? (!children ? <p className="large-copy">This information is being prepared by the editorial office. Please check back soon or contact the journal for guidance.</p> : null)) : null}
 
           {page?.updatedAt ? (
             <p className="page-updated">
