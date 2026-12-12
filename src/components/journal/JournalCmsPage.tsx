@@ -144,9 +144,7 @@ export async function JournalCmsPage({
           })}
 
           {!page?.body && (!page?.blocks.length) && !children ? (
-            <div className="editor-placeholder">
-              The editorial office will add approved content for this page.
-            </div>
+            <p className="large-copy">This information is being prepared by the editorial office. Please check back soon or contact the journal for guidance.</p>
           ) : null}
 
           {page?.updatedAt ? (

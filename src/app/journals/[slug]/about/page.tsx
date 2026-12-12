@@ -18,7 +18,7 @@ export default async function AboutPage({
       title="About the<br><em>journal.</em>"
       lead="The journal's introduction, readership, editorial approach, and publishing model are managed as separate content in the CMS."
       sectionLeft="01 — ABOUT"
-      sectionRight="EDITOR APPROVAL REQUIRED"
+      sectionRight={context.journal.name.toUpperCase()}
       sideLinks={[
         { label: "The journal", href: "#about" },
         { label: "Readership", href: "#readership" },

@@ -85,13 +85,8 @@ export default async function EditorialBoardPage({
             <>
               <h2 id="board">Editorial board</h2>
               <p className="large-copy">
-                Board members and their institutional affiliations will be
-                listed here after confirmation.
+                Editorial board details are being confirmed. The journal will publish approved editor names, roles, and affiliations here.
               </p>
-              <div className="editor-placeholder">
-                The editorial office will add approved editorial team members, roles, and
-                AFFILIATIONS
-              </div>
             </>
           )}
 
@@ -106,15 +101,7 @@ export default async function EditorialBoardPage({
                 .
               </p>
             ) : (
-              <>
-                <p>
-                  Provide the journal&apos;s official editorial office email
-                  address and contact guidance.
-                </p>
-                <div className="editor-placeholder">
-                  The editorial office will add the journal contact email.
-                </div>
-              </>
+              <p>Editorial contact details will be published here once confirmed.</p>
             )}
           </section>
         </article>

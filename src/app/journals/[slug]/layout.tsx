@@ -89,13 +89,14 @@ export default async function JournalLayout({
 
   return (
     <div className="journal-site" style={style}>
+      <a className="skip-link" href="#journal-main">Skip to content</a>
       <JournalHeader
         journal={journal}
         basePath={basePath}
         issueLabel={issueLabel}
       />
       <ScrollReveal />
-      {children}
+      <div id="journal-main">{children}</div>
       <JournalFooter journal={journal} basePath={basePath} />
     </div>
   );
