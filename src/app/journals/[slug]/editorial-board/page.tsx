@@ -34,8 +34,8 @@ export default async function EditorialBoardPage({
         lead="Meet the editors responsible for the journal's scholarly direction and editorial decisions."
       />
       <SectionOverline
-        left="03 — EDITORIAL TEAM"
-          right={team.length ? "EDITOR APPROVED" : "EDITORIAL CONTENT PENDING"}
+        left="03 - EDITORIAL TEAM"
+        right={team.length ? "EDITORIAL TEAM" : "EDITORIAL OFFICE"}
       />
       <section className="page-body">
         <aside className="side-index">

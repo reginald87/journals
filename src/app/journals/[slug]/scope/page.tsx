@@ -18,7 +18,7 @@ export default async function ScopePage({
       title="Aims &amp;<br><em>scope.</em>"
       lead="This page defines the journal's subject areas, scholarly aims, intended readership, and article types. The publisher will supply and approve this content."
       sectionLeft="02 — SCOPE"
-      sectionRight="EDITORIAL CONTENT PENDING"
+      sectionRight="SCOPE"
       sideLinks={[
         { label: "Aims", href: "#aims" },
         { label: "Subject coverage", href: "#topics" },
