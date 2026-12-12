@@ -57,7 +57,7 @@ export function JournalHeader({
         </a>
         <div className="mast-meta">
           <span>{issueLabel || "CURRENT ISSUE"}</span>
-          <b>{journal.issn ? `ISSN ${journal.issn}` : "ISSN TO BE ASSIGNED"}</b>
+          <b>{journal.issn ? `ISSN ${journal.issn}` : journal.eissn ? `E-ISSN ${journal.eissn}` : "SCHOLARLY JOURNAL"}</b>
         </div>
         <div className="mast-actions">
           <a className="mast-link" href={withBase(basePath, "current-issue")}>Browse issue</a>

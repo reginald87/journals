@@ -193,7 +193,7 @@ export function JournalCover({
           <div className="cover-foot">
             <span>{journal.frequency || "Frequency to be confirmed"}</span>
             <span className="cover-foot-issn">
-              {journal.issn ? `ISSN ${journal.issn}` : "Open access"}
+              {journal.issn ? `ISSN ${journal.issn}` : journal.eissn ? `E-ISSN ${journal.eissn}` : journal.shortName || "Journal"}
             </span>
           </div>
         </div>

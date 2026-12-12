@@ -65,26 +65,14 @@ export default async function JournalHomePage({
 
   const facts = [
     { label: "Publisher", value: journal.publisher.name },
-    { label: "ISSN", value: journal.issn || "To be assigned" },
+    ...(journal.issn ? [{ label: "ISSN", value: journal.issn }] : []),
     ...(journal.eissn ? [{ label: "eISSN", value: journal.eissn }] : []),
-    { label: "Frequency", value: journal.frequency || "To be confirmed" },
-    { label: "Access", value: journal.accessModel || "To be confirmed" },
-    ...(journal.peerReviewModel
-      ? [{ label: "Peer review", value: journal.peerReviewModel }]
-      : []),
-    ...(journal.reviewTimeline
-      ? [{ label: "Review timeline", value: journal.reviewTimeline }]
-      : []),
-    {
-      label: "APC",
-      value:
-        journal.apcAmount != null
-          ? formatMoney(journal.apcAmount, journal.apcCurrency)
-          : "No APC listed",
-    },
-    ...(journal.indexingNote
-      ? [{ label: "Indexing / identifiers", value: journal.indexingNote }]
-      : []),
+    ...(journal.frequency ? [{ label: "Frequency", value: journal.frequency }] : []),
+    ...(journal.accessModel ? [{ label: "Access", value: journal.accessModel }] : []),
+    ...(journal.peerReviewModel ? [{ label: "Peer review", value: journal.peerReviewModel }] : []),
+    ...(journal.reviewTimeline ? [{ label: "Review timeline", value: journal.reviewTimeline }] : []),
+    { label: "APC", value: journal.apcAmount != null ? formatMoney(journal.apcAmount, journal.apcCurrency) : "No APC listed" },
+    ...(journal.indexingNote ? [{ label: "Indexing / identifiers", value: journal.indexingNote }] : []),
   ];
 
   const explore = parseExploreCards(journal.exploreCards).map(

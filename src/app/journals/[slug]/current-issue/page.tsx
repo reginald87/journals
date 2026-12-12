@@ -68,17 +68,7 @@ export default async function CurrentIssuePage({
               ) : null}
             </>
           ) : (
-            <>
-              <p className="large-copy">
-                Volume, issue number, year, publication date, cover artwork, and
-                the editor&apos;s introduction will appear here when an issue is
-                published.
-              </p>
-              <div className="editor-placeholder">
-                No current issue published. The editorial office will create and publish an issue.
-                IN THE CMS
-              </div>
-            </>
+            <p className="large-copy">No current issue has been published yet. Please check the archives or return soon.</p>
           )}
 
           <h2 id="articles">Articles in this issue</h2>

@@ -25,11 +25,7 @@ export function ArticleList({
   basePath: string;
 }) {
   if (!articles.length) {
-    return (
-      <div className="editor-placeholder">
-        No published articles yet. The first release will appear here.
-      </div>
-    );
+    return <p className="large-copy">No published articles are available in this issue yet.</p>;
   }
 
   return (
