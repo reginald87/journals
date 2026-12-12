@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "npm run recover-db",
+    "prebuild": "npm run recover-db && npm run media:restore",
     "build": "next build --webpack",
     "recover-db": "node scripts/recover-db.mjs",
     "seed-db": "prisma db seed",
@@ -18,7 +18,8 @@
     "db:import": "tsx prisma/import-data.ts",
     "db:export": "tsx prisma/export-data.ts",
     "db:studio": "prisma studio",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "media:restore": "node scripts/restore-media.mjs"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -45,3 +46,4 @@
     "typescript": "^5"
   }
 }
+

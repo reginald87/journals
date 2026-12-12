@@ -46,6 +46,7 @@ npm run db:migrate        # create/apply migration in dev
 npm run db:migrate:deploy # apply migrations in production/CI
 npm run db:seed           # seed publisher/journals/admin (fresh DB)
 npm run db:import         # import prisma/data-export.json into the DB
+   npm run media:restore     # restore bundled media into private/uploads (if missing)
 npm run db:export         # export current DB to prisma/data-export.json
 npm run db:studio         # prisma studio
 ```
@@ -84,7 +85,9 @@ npm run db:studio         # prisma studio
 ### Notes
 
 - `prisma/data-export.json` is a snapshot of current content (publisher, journals, pages/navigation, users, sample articles). Sessions/notifications/audit logs are excluded.
-- `private/uploads/` holds local files and is git-ignored; use S3-compatible storage for durable production uploads.
+- private/uploads/ holds local files and is git-ignored; use S3-compatible storage for durable production uploads.
+- public/media-seed/ contains bundled seed media. Run 
+pm run media:restore after deploy/import when using local storage; /api/media/* also falls back to this bundle when a file is missing.
 - `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` control the seeded admin account.
 
 ## Project map
@@ -101,3 +104,5 @@ prisma/migrations/       Prisma migrations (MySQL baseline)
 public/                  Static assets
 prototype/               Original static design prototypes/reference
 ```
+
+
