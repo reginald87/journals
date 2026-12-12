@@ -184,6 +184,8 @@ model Journal {
   frequency        String?
   accessModel      String?
   peerReviewModel  String?
+  reviewTimeline String @db.LongText @default("")
+  indexingNote String @db.LongText @default("")
   contactEmail     String?
   submissionEmail  String?
   heroKicker String @db.LongText @default("")

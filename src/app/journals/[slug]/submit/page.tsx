@@ -55,16 +55,17 @@ export default async function SubmitPage({
             <li>Peer review and a first editorial decision.</li>
             <li>Revision, copyediting, production, and publication.</li>
           </ol>
-          {journal.apcAmount ? (
-            <div className="submission-fee">
-              <span>Article processing charge</span>
-              <b>{formatMoney(journal.apcAmount, journal.apcCurrency)}</b>
-              <p>
-                {journal.apcDescription ||
-                  "Payable only if the manuscript is accepted. Payment can be made by Flutterwave, PayPal, or Paystack."}
-              </p>
-            </div>
-          ) : null}
+          <div className="submission-fee">
+            <span>Publishing details</span>
+            <b>{journal.apcAmount ? formatMoney(journal.apcAmount, journal.apcCurrency) : "No APC listed"}</b>
+            <p>
+              {journal.apcAmount
+                ? journal.apcDescription || "Payable only if the manuscript is accepted."
+                : "No article processing charge is listed for this journal."}
+            </p>
+            {journal.peerReviewModel ? <p><b>Peer review:</b> {journal.peerReviewModel}</p> : null}
+            {journal.reviewTimeline ? <p><b>Timeline:</b> {journal.reviewTimeline}</p> : null}
+          </div>
           <p style={{ marginTop: 20 }}>
             Before submitting, read the{" "}
             <a

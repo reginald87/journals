@@ -31,6 +31,7 @@ export function JournalDirectory({
 }) {
   const [query, setQuery] = useState(initialQuery);
   const [discipline, setDiscipline] = useState("all");
+  const [openCallsOnly, setOpenCallsOnly] = useState(false);
 
   const disciplines = useMemo(
     () => [...new Set(journals.map((journal) => journal.discipline))].sort(),
@@ -44,6 +45,7 @@ export function JournalDirectory({
       if (discipline !== "all" && journal.discipline !== discipline) {
         return false;
       }
+      if (openCallsOnly && !journal.callForPapersActive) return false;
       if (!needle) return true;
 
       return [journal.name, journal.shortName, journal.discipline, journal.description]
@@ -51,7 +53,7 @@ export function JournalDirectory({
         .toLowerCase()
         .includes(needle);
     });
-  }, [discipline, journals, query]);
+  }, [discipline, journals, openCallsOnly, query]);
 
   return (
     <div className="directory-browser">
@@ -83,6 +85,15 @@ export function JournalDirectory({
               </option>
             ))}
           </select>
+        </label>
+
+        <label className="directory-toggle">
+          <input
+            type="checkbox"
+            checked={openCallsOnly}
+            onChange={(event) => setOpenCallsOnly(event.target.checked)}
+          />
+          <span>Open calls only</span>
         </label>
 
         <span className="directory-result" aria-live="polite">
@@ -174,6 +185,7 @@ export function JournalDirectory({
             onClick={() => {
               setQuery("");
               setDiscipline("all");
+              setOpenCallsOnly(false);
             }}
           >
             Clear filters

@@ -1463,6 +1463,39 @@
   line-height: 1.7;
 }
 
+.journal-trust {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.journal-trust dl { margin: 14px 0 0; display: grid; gap: 10px; }
+.journal-trust dl div {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 10px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.journal-trust dt {
+  color: var(--muted-soft);
+  font: 600 9px/1.4 var(--sans);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.journal-trust dd { margin: 0; color: var(--ink); word-break: break-word; }
+.journal-trust-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin: 16px 0 0;
+  font-size: 12px;
+}
+.journal-trust-links a {
+  color: var(--brand-strong);
+  border-bottom: 1px solid rgba(26, 77, 138, 0.25);
+}
+.journal-trust-links a:hover { color: var(--accent); }
+
 .contents-empty {
   padding: 34px 0 10px;
 }

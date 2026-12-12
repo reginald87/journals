@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ContactForm } from "@/components/ContactForm";
 import { getPublisher } from "@/lib/queries";
-import { mediaHref, parseImageItems } from "@/lib/media";
+import { mediaHref } from "@/lib/media";
 import {
   DEFAULT_FOOTER_COLUMNS,
   DEFAULT_FOOTER_NOTE,
@@ -63,7 +64,7 @@ export default async function ContactPage() {
         </div>
 
         <div className="wrap masthead">
-          <a className="publisher-mark" href="/">
+          <Link className="publisher-mark" href="/">
             {publisher?.logoUrl ? (
               <img className="publisher-seal publisher-seal-logo" src={mediaHref(publisher.logoUrl) ?? ""} alt="" />
             ) : (
@@ -73,20 +74,20 @@ export default async function ContactPage() {
               <b>Integris Scholarly</b>
               <small>Publications Limited</small>
             </span>
-          </a>
+          </Link>
           <nav className="main-nav" aria-label="Main navigation">
-            <a href="/#journals">Journals</a>
-            <a href="/#subjects">Subjects</a>
-            <a href="/#publish">Publish</a>
-            <a href="/#about">About</a>
-            <a href="/contact" aria-current="page">Contact</a>
+            <Link href="/#journals">Journals</Link>
+            <Link href="/#subjects">Subjects</Link>
+            <Link href="/#publish">Publish</Link>
+            <Link href="/#about">About</Link>
+            <Link href="/contact" aria-current="page">Contact</Link>
           </nav>
-          <a className="masthead-cta" href="/#catalogue">
+          <Link className="masthead-cta" href="/#catalogue">
             Browse journals
             <svg viewBox="0 0 20 20" aria-hidden="true">
               <path d="M4 10h12M11 5l5 5-5 5" />
             </svg>
-          </a>
+          </Link>
         </div>
       </header>
 
@@ -137,13 +138,13 @@ export default async function ContactPage() {
                 <span className="contact-side-label">Before you write</span>
                 <h3>Looking for a journal?</h3>
                 <p>Browse the catalogue to find the right title, scope, and author instructions.</p>
-                <a className="text-link" href="/#catalogue">Browse journals <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5" /></svg></a>
+                <Link className="text-link" href="/#catalogue">Browse journals <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5" /></svg></Link>
               </div>
               <div className="contact-side-card">
                 <span className="contact-side-label">Authors</span>
                 <h3>Ready to submit?</h3>
                 <p>Start from the journal that fits your work and follow its submission route.</p>
-                <a className="text-link" href="/#publish">Publishing with Integris <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5" /></svg></a>
+                <Link className="text-link" href="/#publish">Publishing with Integris <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5" /></svg></Link>
               </div>
               <div className="contact-side-card dark">
                 <span className="contact-side-label">Response</span>
@@ -158,7 +159,7 @@ export default async function ContactPage() {
       <footer className="site-footer">
         <div className="wrap footer-grid">
           <div className="footer-brand-block">
-            <a className="publisher-mark" href="/">
+            <Link className="publisher-mark" href="/">
               {publisher?.logoUrl ? (
                 <img className="publisher-seal publisher-seal-logo" src={mediaHref(publisher.logoUrl) ?? ""} alt="" />
               ) : (
@@ -168,7 +169,7 @@ export default async function ContactPage() {
                 <b>Integris Scholarly</b>
                 <small>Publications Limited</small>
               </span>
-            </a>
+            </Link>
             <p>{publisher?.description || "A network of scholarly journals committed to rigorous, accessible research."}</p>
           </div>
           {footerColumns.map((column, index) => (
@@ -178,13 +179,13 @@ export default async function ContactPage() {
                 {column.links.map((link) => (
                   <a href={resolveDirectoryHref(link.href, hrefTargets)} key={`${link.label}-${link.href}`}>{link.label}</a>
                 ))}
-                {index === footerColumns.length - 1 ? <a href="/contact">Contact</a> : null}
+                {index === footerColumns.length - 1 ? <Link href="/contact">Contact</Link> : null}
               </div>
             </div>
           ))}
         </div>
         <div className="wrap footer-bottom">
-          <span>© {new Date().getFullYear()} {publisherName}</span>
+          <span>c {new Date().getFullYear()} {publisherName}</span>
           <span>{footerNote}</span>
         </div>
       </footer>

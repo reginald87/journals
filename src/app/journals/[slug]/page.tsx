@@ -11,6 +11,7 @@ import {
   parseStringList,
 } from "@/lib/cms-content";
 import { getCurrentIssue } from "@/lib/queries";
+import { formatMoney } from "@/lib/money";
 import { withBase } from "@/lib/site";
 
 function journalLink(href: string, basePath: string, contactEmail: string | null) {
@@ -65,8 +66,25 @@ export default async function JournalHomePage({
   const facts = [
     { label: "Publisher", value: journal.publisher.name },
     { label: "ISSN", value: journal.issn || "To be assigned" },
+    ...(journal.eissn ? [{ label: "eISSN", value: journal.eissn }] : []),
     { label: "Frequency", value: journal.frequency || "To be confirmed" },
     { label: "Access", value: journal.accessModel || "To be confirmed" },
+    ...(journal.peerReviewModel
+      ? [{ label: "Peer review", value: journal.peerReviewModel }]
+      : []),
+    ...(journal.reviewTimeline
+      ? [{ label: "Review timeline", value: journal.reviewTimeline }]
+      : []),
+    {
+      label: "APC",
+      value:
+        journal.apcAmount != null
+          ? formatMoney(journal.apcAmount, journal.apcCurrency)
+          : "No APC listed",
+    },
+    ...(journal.indexingNote
+      ? [{ label: "Indexing / identifiers", value: journal.indexingNote }]
+      : []),
   ];
 
   const explore = parseExploreCards(journal.exploreCards).map(
@@ -204,6 +222,25 @@ export default async function JournalHomePage({
             >
               Read the issue
             </a>
+
+            <div className="journal-trust">
+              <span className="eyebrow">Publishing transparency</span>
+              <dl>
+                <div><dt>Publisher</dt><dd>{journal.publisher.name}</dd></div>
+                <div><dt>ISSN</dt><dd>{journal.issn || "To be assigned"}</dd></div>
+                {journal.eissn ? <div><dt>eISSN</dt><dd>{journal.eissn}</dd></div> : null}
+                <div><dt>Peer review</dt><dd>{journal.peerReviewModel || "See journal policies"}</dd></div>
+                {journal.reviewTimeline ? <div><dt>Timeline</dt><dd>{journal.reviewTimeline}</dd></div> : null}
+                <div><dt>Access</dt><dd>{journal.accessModel || "To be confirmed"}</dd></div>
+                <div><dt>APC</dt><dd>{journal.apcAmount != null ? formatMoney(journal.apcAmount, journal.apcCurrency) : "No APC listed"}</dd></div>
+                {journal.indexingNote ? <div><dt>Indexing</dt><dd>{journal.indexingNote}</dd></div> : null}
+              </dl>
+              <p className="journal-trust-links">
+                <a href={withBase(basePath, "policies")}>Ethics &amp; policies</a>
+                <a href={withBase(basePath, "authors")}>Author guidelines</a>
+                {journal.contactEmail ? <a href={`mailto:${journal.contactEmail}`}>Editorial contact</a> : <a href={withBase(basePath, "contact")}>Contact</a>}
+              </p>
+            </div>
           </aside>
         </div>
       </section>

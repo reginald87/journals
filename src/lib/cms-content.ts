@@ -23,19 +23,19 @@ export const DEFAULT_UTILITY_LINKS: CmsLink[] = [
 
 export const DEFAULT_PATHWAYS: PathwayCard[] = [
   {
-    title: "Find a journal",
-    copy: "Match your work to the right editorial home.",
-    href: "catalogue",
-  },
-  {
-    title: "Prepare your manuscript",
-    copy: "Read the journal's author guidance.",
-    href: "authors",
-  },
-  {
-    title: "Submit your research",
-    copy: "Use the journal's online submission form.",
+    title: "Authors",
+    copy: "Find the right journal, review guidance, and submit your manuscript.",
     href: "submit",
+  },
+  {
+    title: "Reviewers",
+    copy: "Understand peer-review expectations, ethics, and editorial standards.",
+    href: "policies",
+  },
+  {
+    title: "Editors",
+    copy: "Access the publisher portal to manage journal content and workflows.",
+    href: "portal",
   },
 ];
 

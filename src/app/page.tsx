@@ -97,6 +97,8 @@ export default async function PublisherDirectoryPage({
   }));
   const featuredCards = journalCards.filter(({ journal }) => journal.isFeatured);
   const carouselCards = featuredCards.length ? featuredCards : journalCards;
+  const journalCount = journals.length;
+  const articleCount = journals.reduce((sum, journal) => sum + journal._count.articles, 0);
   const publisherName =
      publisher?.name ?? "Integris Scholarly Publications Limited";
   const heroImages = parseImageItems(publisher?.heroImages);
@@ -369,6 +371,13 @@ export default async function PublisherDirectoryPage({
                     <path d="M5 15 15 5M7 5h8v8" />
                   </svg>
                 </a>
+              </div>
+
+              <div className="hero-trust" aria-label="Publishing transparency">
+                <span><b>{publisher?.name || "Integris Scholarly Publications"}</b> publisher</span>
+                <span>{journalCount} journal{journalCount === 1 ? "" : "s"}</span>
+                <span>{articleCount} published article{articleCount === 1 ? "" : "s"}</span>
+                {publisher?.contactEmail ? <a href={`mailto:${publisher.contactEmail}`}>{publisher.contactEmail}</a> : <a href="/contact">Contact publisher</a>}
               </div>
             </div>
 

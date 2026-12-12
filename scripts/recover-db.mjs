@@ -13,7 +13,7 @@ function run(cmd) {
 
 try {
   run("npx prisma migrate deploy");
-} catch (error) {
+} catch {
   console.log("migrate deploy failed; attempting failed-migration recovery...");
   try {
     run("npx prisma migrate resolve --rolled-back 20260512000000_mysql_init");

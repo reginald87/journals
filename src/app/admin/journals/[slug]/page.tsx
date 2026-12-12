@@ -170,6 +170,24 @@ export default async function JournalSettingsPage({
             />
           </div>
           <div className="admin-field">
+            <label htmlFor="reviewTimeline">Review timeline (optional)</label>
+            <input
+              id="reviewTimeline"
+              name="reviewTimeline"
+              defaultValue={journal.reviewTimeline ?? ""}
+              placeholder="Only if verified, e.g. Initial decision in 2-4 weeks"
+            />
+          </div>
+          <div className="admin-field full">
+            <label htmlFor="indexingNote">Indexing / identifiers note (optional)</label>
+            <textarea
+              id="indexingNote"
+              name="indexingNote"
+              defaultValue={journal.indexingNote ?? ""}
+              placeholder="Only verified facts (e.g. DOI prefix, indexing/abstracting, archiving). No placeholders."
+            />
+          </div>
+          <div className="admin-field">
             <label htmlFor="contactEmail">Editorial office email</label>
             <input
               id="contactEmail"
