@@ -126,110 +126,112 @@ enum PageBlockKind {
 }
 
 model Publisher {
-  id           String   @id @default(cuid())
-  name         String
-  slug         String   @unique
-  description String @db.LongText @default("")
-  logoUrl      String?
-  websiteUrl   String?
-  contactEmail String?
-  primaryColor String   @default("#172b4d")
-  accentColor  String   @default("#c5a45e")
-  footerText String @db.LongText @default("")
-  heroImages String @db.LongText @default("[]")
-  heroKicker String @db.LongText @default("")
-  heroTitle String @db.LongText @default("")
-  heroLead String @db.LongText @default("")
-  heroInterval   Int     @default(6000)
-  seoTitle String @db.LongText @default("")
-  seoDescription String @db.LongText @default("")
-  ogImage        String?
-  faviconUrl     String?
-  utilityTagline String @db.LongText @default("")
-  utilityLinks String @db.LongText @default("[]")
-  pathwayCards String @db.LongText @default("[]")
-  publishIntro String @db.LongText @default("")
-  publishCards String @db.LongText @default("[]")
-  aboutIntro String @db.LongText @default("")
-  principles String @db.LongText @default("[]")
-  footerColumns String @db.LongText @default("[]")
-  footerNote String @db.LongText @default("")
-  featuredCarousels String @db.LongText @default("[]")
-  showFeatured   Boolean @default(true)
-  showSubjects   Boolean @default(true)
-  showCatalogue  Boolean @default(true)
-  showLatest     Boolean @default(true)
-  showOpenCalls  Boolean @default(true)
-  showPublish    Boolean @default(true)
-  showAbout      Boolean @default(true)
-  journals     Journal[]
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id                String    @id @default(cuid())
+  name              String
+  slug              String    @unique
+  description       String    @default("") @db.LongText
+  logoUrl           String?
+  websiteUrl        String?
+  contactEmail      String?
+  primaryColor      String    @default("#172b4d")
+  accentColor       String    @default("#c5a45e")
+  footerText        String    @default("") @db.LongText
+  heroImages        String    @default("[]") @db.LongText
+  heroKicker        String    @default("") @db.LongText
+  heroTitle         String    @default("") @db.LongText
+  heroLead          String    @default("") @db.LongText
+  heroInterval      Int       @default(6000)
+  seoTitle          String    @default("") @db.LongText
+  seoDescription    String    @default("") @db.LongText
+  ogImage           String?
+  faviconUrl        String?
+  utilityTagline    String    @default("") @db.LongText
+  utilityLinks      String    @default("[]") @db.LongText
+  pathwayCards      String    @default("[]") @db.LongText
+  publishIntro      String    @default("") @db.LongText
+  publishCards      String    @default("[]") @db.LongText
+  aboutIntro        String    @default("") @db.LongText
+  principles        String    @default("[]") @db.LongText
+  footerColumns     String    @default("[]") @db.LongText
+  footerNote        String    @default("") @db.LongText
+  featuredCarousels String    @default("[]") @db.LongText
+  showFeatured      Boolean   @default(true)
+  showSubjects      Boolean   @default(true)
+  showCatalogue     Boolean   @default(true)
+  showLatest        Boolean   @default(true)
+  showOpenCalls     Boolean   @default(true)
+  showPublish       Boolean   @default(true)
+  showAbout         Boolean   @default(true)
+  journals          Journal[]
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 }
 
 model Journal {
-  id               String    @id @default(cuid())
-  publisherId      String
-  publisher        Publisher @relation(fields: [publisherId], references: [id], onDelete: Cascade)
-  name             String
-  shortName        String    @default("")
-  coverTitle String @db.LongText @default("")
-  slug             String    @unique
-  subdomain        String    @unique
-  tagline String @db.LongText @default("")
-  description String @db.LongText @default("")
-  issn             String?
-  eissn            String?
-  discipline       String    @default("")
-  frequency        String?
-  accessModel      String?
-  peerReviewModel  String?
-  reviewTimeline String @db.LongText @default("")
-  indexingNote String @db.LongText @default("")
-  contactEmail     String?
-  submissionEmail  String?
-  heroKicker String @db.LongText @default("")
-  heroTitle String @db.LongText @default("")
-  heroSubtitle String @db.LongText @default("")
-  accentColor      String    @default("#c5a45e")
-  backgroundColor  String    @default("#172b4d")
-  apcAmount        Int?
-  apcCurrency      String    @default("USD")
-  apcDescription String @db.LongText @default("")
-  callForPapersTitle String @db.LongText @default("")
-  callForPapersSummary String @db.LongText @default("")
+  id                    String    @id @default(cuid())
+  publisherId           String
+  publisher             Publisher @relation(fields: [publisherId], references: [id], onDelete: Cascade)
+  name                  String
+  shortName             String    @default("")
+  coverTitle            String    @default("") @db.LongText
+  slug                  String    @unique
+  subdomain             String    @unique
+  tagline               String    @default("") @db.LongText
+  description           String    @default("") @db.LongText
+  issn                  String?
+  eissn                 String?
+  discipline            String    @default("")
+  frequency             String?
+  accessModel           String?
+  peerReviewModel       String?
+  reviewTimeline        String    @default("") @db.LongText
+  indexingNote          String    @default("") @db.LongText
+  contactEmail          String?
+  submissionEmail       String?
+  heroKicker            String    @default("") @db.LongText
+  heroTitle             String    @default("") @db.LongText
+  heroSubtitle          String    @default("") @db.LongText
+  accentColor           String    @default("#c5a45e")
+  backgroundColor       String    @default("#172b4d")
+  apcAmount             Int?
+  apcCurrency           String    @default("USD")
+  apcDescription        String    @default("") @db.LongText
+  callForPapersTitle    String    @default("") @db.LongText
+  callForPapersSummary  String    @default("") @db.LongText
   callForPapersDeadline DateTime?
   callForPapersUrl      String?
   callForPapersActive   Boolean   @default(false)
-  heroImages String @db.LongText @default("[]")
+  heroImages            String    @default("[]") @db.LongText
   heroInterval          Int       @default(6000)
-  toplineNote String @db.LongText @default("")
-  heroMetrics String @db.LongText @default("[]")
-  exploreCards String @db.LongText @default("[]")
-  standards String @db.LongText @default("[]")
-  footerColumns String @db.LongText @default("[]")
-  footerNote String @db.LongText @default("")
-  logoUrl          String?
-  coverUrl         String?
-  isPublished      Boolean   @default(false)
-  isFeatured       Boolean   @default(true)
-  sortOrder        Int       @default(0)
+  toplineNote           String    @default("") @db.LongText
+  heroMetrics           String    @default("[]") @db.LongText
+  exploreCards          String    @default("[]") @db.LongText
+  standards             String    @default("[]") @db.LongText
+  footerColumns         String    @default("[]") @db.LongText
+  footerNote            String    @default("") @db.LongText
+  logoUrl               String?
+  coverUrl              String?
+  isPublished           Boolean   @default(false)
+  isFeatured            Boolean   @default(true)
+  sortOrder             Int       @default(0)
 
-  pages            JournalPage[]
-  navigationItems  NavigationItem[]
-  editorialMembers EditorialMember[]
-  sections         Section[]
-  issues           Issue[]
-  articles         Article[]
-  submissions      Submission[]
-  members          JournalMember[]
-  auditLogs        CmsAuditLog[]
-  notifications    Notification[]
-  payments         Payment[]
-  contactMessages  ContactMessage[]
+  pages             JournalPage[]
+  navigationItems   NavigationItem[]
+  editorialMembers  EditorialMember[]
+  sections          Section[]
+  issues            Issue[]
+  articles          Article[]
+  submissions       Submission[]
+  submissionBatches SubmissionBatch[]
+  members           JournalMember[]
+  auditLogs         CmsAuditLog[]
+  notifications     Notification[]
+  payments          Payment[]
+  paymentLinks      PaymentLink[]
+  contactMessages   ContactMessage[]
 
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([publisherId, isPublished, sortOrder])
 }
@@ -240,8 +242,8 @@ model JournalPage {
   journal   Journal     @relation(fields: [journalId], references: [id], onDelete: Cascade)
   title     String
   slug      String
-  excerpt String @db.LongText @default("")
-  body String @db.LongText @default("")
+  excerpt   String      @default("") @db.LongText
+  body      String      @default("") @db.LongText
   sortOrder Int         @default(0)
   isVisible Boolean     @default(true)
   blocks    PageBlock[]
@@ -252,31 +254,31 @@ model JournalPage {
 }
 
 model PageBlock {
-  id        String      @id @default(cuid())
+  id        String        @id @default(cuid())
   pageId    String
-  page      JournalPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  page      JournalPage   @relation(fields: [pageId], references: [id], onDelete: Cascade)
   kind      PageBlockKind @default(RICH_TEXT)
-  heading   String      @default("")
-  body String @db.LongText @default("")
-  settings String @db.LongText @default("{}")
-  sortOrder Int         @default(0)
-  isVisible Boolean     @default(true)
+  heading   String        @default("")
+  body      String        @default("") @db.LongText
+  settings  String        @default("{}") @db.LongText
+  sortOrder Int           @default(0)
+  isVisible Boolean       @default(true)
 
   @@index([pageId, sortOrder])
 }
 
 model NavigationItem {
-  id         String          @id @default(cuid())
+  id         String           @id @default(cuid())
   journalId  String
-  journal    Journal         @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  journal    Journal          @relation(fields: [journalId], references: [id], onDelete: Cascade)
   parentId   String?
-  parent     NavigationItem? @relation("NavigationTree", fields: [parentId], references: [id], onDelete: Cascade)
+  parent     NavigationItem?  @relation("NavigationTree", fields: [parentId], references: [id], onDelete: Cascade)
   children   NavigationItem[] @relation("NavigationTree")
   label      String
   href       String
-  isExternal Boolean         @default(false)
-  isVisible  Boolean         @default(true)
-  sortOrder  Int             @default(0)
+  isExternal Boolean          @default(false)
+  isVisible  Boolean          @default(true)
+  sortOrder  Int              @default(0)
 
   @@index([journalId, sortOrder])
 }
@@ -288,7 +290,7 @@ model EditorialMember {
   name        String
   role        String
   affiliation String   @default("")
-  bio String @db.LongText @default("")
+  bio         String   @default("") @db.LongText
   email       String?
   photoUrl    String?
   sortOrder   Int      @default(0)
@@ -304,7 +306,7 @@ model Section {
   journal     Journal      @relation(fields: [journalId], references: [id], onDelete: Cascade)
   name        String
   slug        String
-  summary String @db.LongText @default("")
+  summary     String       @default("") @db.LongText
   articles    Article[]
   submissions Submission[]
   createdAt   DateTime     @default(now())
@@ -321,7 +323,7 @@ model Issue {
   number      Int?
   year        Int
   title       String    @default("")
-  description String @db.LongText @default("")
+  description String    @default("") @db.LongText
   coverUrl    String?
   pdfUrl      String?
   publishedAt DateTime?
@@ -335,36 +337,36 @@ model Issue {
 }
 
 model Article {
-  id            String        @id @default(cuid())
-  journalId     String
-  journal       Journal       @relation(fields: [journalId], references: [id], onDelete: Cascade)
-  issueId       String?
-  issue         Issue?        @relation(fields: [issueId], references: [id], onDelete: SetNull)
-  sectionId     String?
-  section       Section?      @relation(fields: [sectionId], references: [id], onDelete: SetNull)
-  submissionId  String?       @unique
-  submission    Submission?   @relation(fields: [submissionId], references: [id], onDelete: SetNull)
-  title         String
-  abstract String @db.LongText @default("")
-  keywords String @db.LongText @default("[]")
-  doi           String?
-  startPage     String?
-  endPage       String?
-  language      String        @default("en")
-  license       String?
-  pdfUrl        String?
-  viewCount     Int           @default(0)
-  downloadCount Int           @default(0)
-  status        ArticleStatus @default(DRAFT)
-  isFeatured    Boolean       @default(false)
-  submittedAt   DateTime      @default(now())
-  publishedAt   DateTime?
+  id                               String          @id @default(cuid())
+  journalId                        String
+  journal                          Journal         @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  issueId                          String?
+  issue                            Issue?          @relation(fields: [issueId], references: [id], onDelete: SetNull)
+  sectionId                        String?
+  section                          Section?        @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  submissionId                     String?         @unique
+  submission                       Submission?     @relation(fields: [submissionId], references: [id], onDelete: SetNull)
+  title                            String
+  abstract                         String          @default("") @db.LongText
+  keywords                         String          @default("[]") @db.LongText
+  doi                              String?
+  startPage                        String?
+  endPage                          String?
+  language                         String          @default("en")
+  license                          String?
+  pdfUrl                           String?
+  viewCount                        Int             @default(0)
+  downloadCount                    Int             @default(0)
+  status                           ArticleStatus   @default(DRAFT)
+  isFeatured                       Boolean         @default(false)
+  submittedAt                      DateTime        @default(now())
+  publishedAt                      DateTime?
   publicationNotifiedAt            DateTime?
   publicationNotificationClaimedAt DateTime?
-  authors       ArticleAuthor[]
-  files         ArticleFile[]
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  authors                          ArticleAuthor[]
+  files                            ArticleFile[]
+  createdAt                        DateTime        @default(now())
+  updatedAt                        DateTime        @updatedAt
 
   @@index([journalId, status])
   @@index([issueId, status])
@@ -372,85 +374,107 @@ model Article {
 }
 
 model ArticleAuthor {
-  id             String  @id @default(cuid())
-  articleId      String
-  article        Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
-  name           String
-  email          String?
-  affiliation    String  @default("")
-  orcid          String?
+  id              String  @id @default(cuid())
+  articleId       String
+  article         Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  name            String
+  email           String?
+  affiliation     String  @default("")
+  orcid           String?
   isCorresponding Boolean @default(false)
-  sortOrder      Int     @default(0)
+  sortOrder       Int     @default(0)
 
   @@index([articleId, sortOrder])
 }
 
 model ArticleFile {
-  id        String          @id @default(cuid())
-  articleId String
-  article   Article         @relation(fields: [articleId], references: [id], onDelete: Cascade)
-  kind      ArticleFileKind @default(PDF)
-  fileName  String
+  id         String          @id @default(cuid())
+  articleId  String
+  article    Article         @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  kind       ArticleFileKind @default(PDF)
+  fileName   String
   storageKey String
-  mimeType  String?
-  size      Int?
-  isPublic  Boolean         @default(true)
-  createdAt DateTime        @default(now())
+  mimeType   String?
+  size       Int?
+  isPublic   Boolean         @default(true)
+  createdAt  DateTime        @default(now())
 
   @@index([articleId, kind])
 }
 
-model Submission {
-  id               String           @id @default(cuid())
-  journalId        String
-  journal          Journal          @relation(fields: [journalId], references: [id], onDelete: Cascade)
-  sectionId        String?
-  section          Section?         @relation(fields: [sectionId], references: [id], onDelete: SetNull)
-  submittedById    String
-  submittedBy      User             @relation("SubmissionSubmitter", fields: [submittedById], references: [id])
-  assignedEditorId String?
-  assignedEditor   User?            @relation("SubmissionEditor", fields: [assignedEditorId], references: [id], onDelete: SetNull)
-  referenceCode    String           @unique
-  title            String
-  abstract String @db.LongText @default("")
-  keywords String @db.LongText @default("[]")
-  language         String           @default("en")
-  coverLetter String @db.LongText @default("")
-  competingInterests String @db.LongText @default("")
-  funding String @db.LongText @default("")
-  dataAvailability String @db.LongText @default("")
-  status           SubmissionStatus @default(DRAFT)
-  currentRound     Int              @default(0)
-  submittedAt      DateTime?
-  createdAt        DateTime         @default(now())
-  updatedAt        DateTime         @updatedAt
+model SubmissionBatch {
+  id              String   @id @default(cuid())
+  journalId       String
+  journal         Journal  @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  createdById     String?
+  createdBy       User?    @relation("BatchCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  institutionName String
+  contactName     String   @default("")
+  contactEmail    String   @default("")
+  notes           String   @default("") @db.LongText
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
-  authors           SubmissionAuthor[]
+  submissions Submission[]
+
+  @@index([journalId, createdAt])
+}
+
+model Submission {
+  id                 String           @id @default(cuid())
+  journalId          String
+  journal            Journal          @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  batchId            String?
+  batch              SubmissionBatch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  sectionId          String?
+  section            Section?         @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  submittedById      String
+  submittedBy        User             @relation("SubmissionSubmitter", fields: [submittedById], references: [id])
+  assignedEditorId   String?
+  assignedEditor     User?            @relation("SubmissionEditor", fields: [assignedEditorId], references: [id], onDelete: SetNull)
+  referenceCode      String           @unique
+  title              String
+  abstract           String           @default("") @db.LongText
+  keywords           String           @default("[]") @db.LongText
+  language           String           @default("en")
+  coverLetter        String           @default("") @db.LongText
+  competingInterests String           @default("") @db.LongText
+  funding            String           @default("") @db.LongText
+  dataAvailability   String           @default("") @db.LongText
+  status             SubmissionStatus @default(DRAFT)
+  currentRound       Int              @default(0)
+  submittedAt        DateTime?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  authors            SubmissionAuthor[]
   suggestedReviewers SuggestedReviewer[]
-  reviewRounds      ReviewRound[]
-  decisions         EditorialDecision[]
-  files             SubmissionFile[]
-  comments          SubmissionComment[]
-  article           Article?
-  notifications     Notification[]
-  payments          Payment[]
+  reviewRounds       ReviewRound[]
+  decisions          EditorialDecision[]
+  files              SubmissionFile[]
+  comments           SubmissionComment[]
+  article            Article?
+  notifications      Notification[]
+  payments           Payment[]
+  paymentLinks       PaymentLink[]
 
   @@index([journalId, status])
   @@index([submittedById])
+  @@index([batchId])
 }
 
 model SubmissionAuthor {
-  id             String     @id @default(cuid())
-  submissionId   String
-  submission     Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
-  userId         String?
-  user           User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
-  name           String
-  email          String
-  affiliation    String     @default("")
-  orcid          String?
-  isCorresponding Boolean   @default(false)
-  sortOrder      Int        @default(0)
+  id              String     @id @default(cuid())
+  submissionId    String
+  submission      Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  userId          String?
+  user            User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name            String
+  email           String
+  affiliation     String     @default("")
+  orcid           String?
+  isCorresponding Boolean    @default(false)
+  sortOrder       Int        @default(0)
 
   @@index([submissionId, sortOrder])
 }
@@ -462,26 +486,26 @@ model SuggestedReviewer {
   name         String
   email        String
   affiliation  String     @default("")
-  notes String @db.LongText @default("")
+  notes        String     @default("") @db.LongText
   sortOrder    Int        @default(0)
 
   @@index([submissionId])
 }
 
 model ReviewRound {
-  id           String            @id @default(cuid())
+  id           String               @id @default(cuid())
   submissionId String
-  submission   Submission        @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  submission   Submission           @relation(fields: [submissionId], references: [id], onDelete: Cascade)
   round        Int
-  status       ReviewRoundStatus @default(PENDING)
+  status       ReviewRoundStatus    @default(PENDING)
   editorId     String?
-  editor       User?             @relation("RoundEditor", fields: [editorId], references: [id], onDelete: SetNull)
+  editor       User?                @relation("RoundEditor", fields: [editorId], references: [id], onDelete: SetNull)
   startedAt    DateTime?
   dueAt        DateTime?
   completedAt  DateTime?
   assignments  ReviewerAssignment[]
   decisions    EditorialDecision[]
-  createdAt    DateTime          @default(now())
+  createdAt    DateTime             @default(now())
 
   @@unique([submissionId, round])
 }
@@ -505,14 +529,14 @@ model ReviewerAssignment {
 }
 
 model Review {
-  id                String               @id @default(cuid())
-  assignmentId      String               @unique
-  assignment        ReviewerAssignment   @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
-  recommendation    ReviewRecommendation
-  commentsToAuthor String @db.LongText @default("")
-  commentsToEditor String @db.LongText @default("")
-  attachmentUrl     String?
-  submittedAt       DateTime?
+  id               String               @id @default(cuid())
+  assignmentId     String               @unique
+  assignment       ReviewerAssignment   @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  recommendation   ReviewRecommendation
+  commentsToAuthor String               @default("") @db.LongText
+  commentsToEditor String               @default("") @db.LongText
+  attachmentUrl    String?
+  submittedAt      DateTime?
 
   @@index([recommendation])
 }
@@ -526,7 +550,7 @@ model EditorialDecision {
   editorId     String
   editor       User         @relation(fields: [editorId], references: [id])
   decision     DecisionType
-  comments String @db.LongText @default("")
+  comments     String       @default("") @db.LongText
   decidedAt    DateTime     @default(now())
 
   @@index([submissionId, decidedAt])
@@ -554,7 +578,7 @@ model SubmissionComment {
   submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
   authorId     String
   author       User       @relation("SubmissionComments", fields: [authorId], references: [id], onDelete: Cascade)
-  body String @db.LongText @default("")
+  body         String     @default("") @db.LongText
   isInternal   Boolean    @default(false)
   createdAt    DateTime   @default(now())
 
@@ -562,17 +586,17 @@ model SubmissionComment {
 }
 
 model User {
-  id                  String               @id @default(cuid())
-  email               String               @unique
-  name                String
-  passwordHash        String?
-  role                UserRole             @default(AUTHOR)
-  affiliation         String               @default("")
-  orcid               String?
-  isActive            Boolean              @default(true)
-  emailVerifiedAt     DateTime?
-  createdAt           DateTime             @default(now())
-  updatedAt           DateTime             @updatedAt
+  id              String    @id @default(cuid())
+  email           String    @unique
+  name            String
+  passwordHash    String?
+  role            UserRole  @default(AUTHOR)
+  affiliation     String    @default("")
+  orcid           String?
+  isActive        Boolean   @default(true)
+  emailVerifiedAt DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   sessions            Session[]
   memberships         JournalMember[]
@@ -589,6 +613,8 @@ model User {
   notifications       Notification[]
   payments            Payment[]            @relation("PaymentPayer")
   contactReplies      ContactMessage[]     @relation("ContactReplies")
+  createdBatches      SubmissionBatch[]    @relation("BatchCreator")
+  createdPaymentLinks PaymentLink[]        @relation("PaymentLinkCreator")
 }
 
 model Session {
@@ -618,31 +644,59 @@ model JournalMember {
 }
 
 model Payment {
-  id                  String          @id @default(cuid())
-  journalId           String
-  journal             Journal         @relation(fields: [journalId], references: [id], onDelete: Cascade)
-  submissionId        String
-  submission          Submission      @relation(fields: [submissionId], references: [id], onDelete: Cascade)
-  userId              String?
-  user                User?           @relation("PaymentPayer", fields: [userId], references: [id], onDelete: SetNull)
-  provider            PaymentProvider
-  providerReference   String?
+  id                    String          @id @default(cuid())
+  journalId             String
+  journal               Journal         @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  submissionId          String
+  submission            Submission      @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  userId                String?
+  user                  User?           @relation("PaymentPayer", fields: [userId], references: [id], onDelete: SetNull)
+  provider              PaymentProvider
+  providerReference     String?
   providerTransactionId String?
-  amount              Int
-  currency            String
-  status              PaymentStatus   @default(PENDING)
-  checkoutUrl         String?
-  payerEmail          String
-  payerName           String
-  metadata String @db.LongText @default("{}")
-  failureReason       String?
-  paidAt              DateTime?
-  createdAt           DateTime        @default(now())
-  updatedAt           DateTime        @updatedAt
+  amount                Int
+  currency              String
+  status                PaymentStatus   @default(PENDING)
+  checkoutUrl           String?
+  payerEmail            String
+  payerName             String
+  metadata              String          @default("{}") @db.LongText
+  failureReason         String?
+  paidAt                DateTime?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+  paymentLink           PaymentLink?    @relation(fields: [paymentLinkId], references: [id])
+  paymentLinkId         String?
 
   @@unique([provider, providerReference])
   @@index([submissionId, status])
   @@index([provider, providerTransactionId])
+}
+
+model PaymentLink {
+  id           String     @id @default(cuid())
+  journalId    String
+  journal      Journal    @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  submissionId String
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  createdById  String?
+  createdBy    User?      @relation("PaymentLinkCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  token        String     @unique
+  amount       Int
+  currency     String
+  description  String     @default("")
+  payerEmail   String     @default("")
+  payerName    String     @default("")
+  status       String     @default("ACTIVE")
+  expiresAt    DateTime?
+  paidAt       DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  payments Payment[]
+
+  @@index([submissionId, status])
+  @@index([journalId, createdAt])
 }
 
 model Notification {
@@ -656,7 +710,7 @@ model Notification {
   recipientEmail String
   kind           String
   subject        String
-  body String @db.LongText @default("")
+  body           String             @default("") @db.LongText
   provider       String             @default("smtp")
   status         NotificationStatus @default(PENDING)
   error          String?
@@ -678,8 +732,8 @@ model CmsAuditLog {
   action     String
   entityType String
   entityId   String
-  summary String @db.LongText @default("")
-  metadata String @db.LongText @default("{}")
+  summary    String   @default("") @db.LongText
+  metadata   String   @default("{}") @db.LongText
   createdAt  DateTime @default(now())
 
   @@index([journalId, createdAt])
@@ -687,23 +741,22 @@ model CmsAuditLog {
 }
 
 model ContactMessage {
-  id          String    @id @default(cuid())
-  journalId   String?
-  journal     Journal?  @relation(fields: [journalId], references: [id], onDelete: SetNull)
-  name        String
-  email       String
-  subject     String
-  message     String    @db.LongText
-  status      String    @default("NEW")
+  id           String    @id @default(cuid())
+  journalId    String?
+  journal      Journal?  @relation(fields: [journalId], references: [id], onDelete: SetNull)
+  name         String
+  email        String
+  subject      String
+  message      String    @db.LongText
+  status       String    @default("NEW")
   replySubject String?
-  replyBody   String?   @db.LongText
-  repliedAt   DateTime?
-  repliedById String?
-  repliedBy   User?     @relation("ContactReplies", fields: [repliedById], references: [id], onDelete: SetNull)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  replyBody    String?   @db.LongText
+  repliedAt    DateTime?
+  repliedById  String?
+  repliedBy    User?     @relation("ContactReplies", fields: [repliedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   @@index([journalId, createdAt])
   @@index([status, createdAt])
 }
-

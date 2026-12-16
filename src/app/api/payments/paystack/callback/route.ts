@@ -18,10 +18,12 @@ export async function GET(request: Request) {
 
   const payment = await db.payment.findFirst({
     where: { provider: "PAYSTACK", providerReference: reference },
+    include: { paymentLink: { select: { token: true } } },
   });
   if (!payment) {
     return NextResponse.redirect(new URL("/author?payment=unknown", request.url));
   }
+  const successBase = payment.paymentLink?.token ? `/pay/${payment.paymentLink.token}` : `/author/submissions/${payment.submissionId}`;
 
   try {
     const verified = await verifyPaystackTransaction(reference);
@@ -39,12 +41,7 @@ export async function GET(request: Request) {
       if (!paid) {
         throw new Error("The payment could not be recorded.");
       }
-      return NextResponse.redirect(
-      new URL(
-        `/author/submissions/${payment.submissionId}?payment=success`,
-        request.url,
-      ),
-    );
+      return NextResponse.redirect(new URL(`${successBase}?payment=success`, request.url));
   } catch (error) {
     console.error("Paystack callback failed.", error);
     await markPaymentFailed(
@@ -52,11 +49,6 @@ export async function GET(request: Request) {
       reference,
       error instanceof Error ? error.message : "Payment verification failed.",
     );
-    return NextResponse.redirect(
-      new URL(
-        `/author/submissions/${payment.submissionId}?payment=failed`,
-        request.url,
-      ),
-    );
+    return NextResponse.redirect(new URL(`${successBase}?payment=failed`, request.url));
   }
 }

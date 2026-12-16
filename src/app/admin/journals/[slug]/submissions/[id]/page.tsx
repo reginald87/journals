@@ -23,6 +23,9 @@ import {
   formatSubmissionDate,
   submissionStatusLabel,
 } from "@/lib/submission-status";
+import { createManualPaymentLink, manualPublishSubmission, revokePaymentLink } from "@/lib/bulk-actions";
+import { PAYMENT_CURRENCIES } from "@/lib/payments";
+
 
 export const metadata: Metadata = {
   title: "Submission",
@@ -82,6 +85,7 @@ export default async function AdminSubmissionPage({
       where: { id, journalId: journal.id },
       include: {
         section: true,
+        batch: true,
         submittedBy: true,
         assignedEditor: { select: { id: true, name: true, email: true } },
         authors: { orderBy: { sortOrder: "asc" } },
@@ -108,6 +112,7 @@ export default async function AdminSubmissionPage({
           },
         },
         payments: { orderBy: { createdAt: "desc" } },
+        paymentLinks: { orderBy: { createdAt: "desc" } },
         article: true,
       },
     }),
@@ -158,15 +163,9 @@ export default async function AdminSubmissionPage({
       <div className="admin-journal-meta">
         <span>{submission.referenceCode}</span>
         <span>{submissionStatusLabel(submission.status)}</span>
-        <span>
-          Submitted{" "}
-          {formatSubmissionDate(submission.submittedAt ?? submission.createdAt)}
-        </span>
-        {unpaidFee ? (
-          <span>
-            APC due: {formatMoney(journal.apcAmount!, journal.apcCurrency)}
-          </span>
-        ) : null}
+        <span>Submitted {formatSubmissionDate(submission.submittedAt ?? submission.createdAt)}</span>
+        {submission.batch ? <span>Batch: {submission.batch.institutionName}</span> : null}
+        {unpaidFee ? <span>APC due: {formatMoney(journal.apcAmount!, journal.apcCurrency)}</span> : null}
       </div>
 
       <div className="admin-two-column">
@@ -542,6 +541,50 @@ export default async function AdminSubmissionPage({
                 No fee is configured for this journal.
               </p>
             )}
+
+            <h3 style={{ marginTop: 20 }}>Manual payment link</h3>
+            <p>Create a shareable checkout link with a manually set amount (for institutional/bulk invoices).</p>
+            <form action={createManualPaymentLink} className="admin-form-grid">
+              <input type="hidden" name="journalSlug" value={journal.slug} />
+              <input type="hidden" name="submissionId" value={submission.id} />
+              <div className="admin-field"><label>Amount</label><input name="amount" type="number" min="1" step="0.01" required placeholder="e.g. 250.00" /></div>
+              <div className="admin-field">
+                <label>Currency</label>
+                <select name="currency" defaultValue={journal.apcCurrency || "USD"}>
+                  {PAYMENT_CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+              <div className="admin-field"><label>Payer name (optional)</label><input name="payerName" defaultValue={submission.batch?.contactName ?? ""} /></div>
+              <div className="admin-field"><label>Payer email (optional)</label><input name="payerEmail" type="email" defaultValue={submission.batch?.contactEmail ?? ""} /></div>
+              <div className="admin-field full"><label>Description (optional)</label><input name="description" defaultValue={submission.batch ? `APC for ${submission.batch.institutionName} - ${submission.referenceCode}` : `APC for ${submission.referenceCode}`} /></div>
+              <div className="admin-form-actions"><button className="admin-button secondary" type="submit">Generate payment link</button></div>
+            </form>
+
+            {submission.paymentLinks?.length ? (
+              <ul className="admin-detail-list" style={{ marginTop: 12 }}>
+                {submission.paymentLinks.map((link) => {
+                  const url = `${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/pay/${link.token}`;
+                  return (
+                    <li key={link.id}>
+                      <b>{formatMoney(link.amount, link.currency)}</b> &middot; {link.status}
+                      <br /><span>{link.description || "Manual payment link"}</span>
+                      <br /><span className="admin-table-sub">{url}</span>
+                      <div className="admin-row-actions" style={{ marginTop: 6 }}>
+                        <a className="admin-link" href={`/pay/${link.token}`} target="_blank" rel="noreferrer">Open link</a>
+                        {link.status === "ACTIVE" ? (
+                          <form action={revokePaymentLink}>
+                            <input type="hidden" name="journalSlug" value={journal.slug} />
+                            <input type="hidden" name="submissionId" value={submission.id} />
+                            <input type="hidden" name="linkId" value={link.id} />
+                            <button className="admin-link" type="submit">Revoke</button>
+                          </form>
+                        ) : null}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : <p className="admin-empty">No manual payment links yet.</p>}
           </section>
 
           <form className="admin-card" action={saveSubmissionProduction}>

@@ -31,6 +31,7 @@ export default async function JournalSubmissionsPage({
       section: { select: { name: true } },
       submittedBy: { select: { name: true, email: true } },
       article: { select: { id: true, status: true } },
+      batch: { select: { id: true, institutionName: true } },
       payments: {
         orderBy: { createdAt: "desc" },
         select: {
@@ -64,6 +65,9 @@ export default async function JournalSubmissionsPage({
         Use a submission record to move it through editorial review, record a
         decision, collect the article processing charge, and publish the final
         article. Authors receive an email at each stage.
+      </div>
+      <div className="admin-actions" style={{ marginBottom: 16 }}>
+        <Link className="admin-button secondary" href={`/admin/journals/${journal.slug}/submissions/bulk`}>Bulk institution intake</Link>
       </div>
 
       <section className="admin-section">
@@ -103,15 +107,10 @@ export default async function JournalSubmissionsPage({
                       </span>
                       <span className="admin-table-sub">
                         {submission.referenceCode}
-                        {submission.section
-                          ? ` - ${submission.section.name}`
-                          : ""}
-                        {` - ${submission._count.authors} author${
-                          submission._count.authors === 1 ? "" : "s"
-                        }`}
-                        {` - ${submission._count.files} file${
-                          submission._count.files === 1 ? "" : "s"
-                        }`}
+                        {submission.section ? ` - ${submission.section.name}` : ""}
+                        {submission.batch ? ` - Batch: ${submission.batch.institutionName}` : ""}
+                        {` - ${submission._count.authors} author${submission._count.authors === 1 ? "" : "s"}`}
+                        {` - ${submission._count.files} file${submission._count.files === 1 ? "" : "s"}`}
                       </span>
                     </td>
                     <td>

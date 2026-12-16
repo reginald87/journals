@@ -21,10 +21,12 @@ export function AdminSidebar({
   publisherName,
   publisherLogoUrl,
   journals,
+  canManageUsers = false,
 }: {
   publisherName: string;
   publisherLogoUrl?: string | null;
   journals: JournalLink[];
+  canManageUsers?: boolean;
 }) {
   const pathname = usePathname();
 
@@ -91,6 +93,16 @@ export function AdminSidebar({
           >
             Contact messages
           </Link>
+          {canManageUsers ? (
+            <>
+              <Link href="/admin/users" className={linkClass(pathname, "/admin/users")}>
+                Admin users
+              </Link>
+              <Link href="/admin/audit" className={linkClass(pathname, "/admin/audit")}>
+                Audit log
+              </Link>
+            </>
+          ) : null}
         </div>
 
         <div className="admin-nav-section">

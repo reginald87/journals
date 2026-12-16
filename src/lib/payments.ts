@@ -434,6 +434,7 @@ export async function markPaymentPaid(input: MarkPaidInput) {
           authors: true,
         },
       },
+      paymentLink: true,
     },
   });
 
@@ -483,6 +484,13 @@ export async function markPaymentPaid(input: MarkPaidInput) {
       failureReason: null,
     },
   });
+
+  if (payment.paymentLinkId) {
+    await db.paymentLink.update({
+      where: { id: payment.paymentLinkId },
+      data: { status: "PAID", paidAt: new Date() },
+    }).catch(() => undefined);
+  }
 
   const submission = payment.submission;
   if (submission.status === "COPYEDITING") {

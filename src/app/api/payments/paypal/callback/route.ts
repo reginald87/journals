@@ -18,10 +18,12 @@ export async function GET(request: Request) {
 
   const payment = await db.payment.findFirst({
     where: { provider: "PAYPAL", providerTransactionId: orderId },
+    include: { paymentLink: { select: { token: true } } },
   });
   if (!payment) {
     return NextResponse.redirect(new URL("/author?payment=unknown", request.url));
   }
+  const successBase = payment.paymentLink?.token ? `/pay/${payment.paymentLink.token}` : `/author/submissions/${payment.submissionId}`;
 
   try {
     const captured = await capturePaypalOrder(orderId);
@@ -39,12 +41,7 @@ export async function GET(request: Request) {
     if (!paid) {
       throw new Error("The payment could not be recorded.");
     }
-    return NextResponse.redirect(
-      new URL(
-        `/author/submissions/${payment.submissionId}?payment=success`,
-        request.url,
-      ),
-    );
+    return NextResponse.redirect(new URL(`${successBase}?payment=success`, request.url));
   } catch (error) {
     console.error("PayPal callback failed.", error);
     if (payment.providerReference) {
@@ -54,11 +51,6 @@ export async function GET(request: Request) {
         error instanceof Error ? error.message : "Payment capture failed.",
       );
     }
-    return NextResponse.redirect(
-      new URL(
-        `/author/submissions/${payment.submissionId}?payment=failed`,
-        request.url,
-      ),
-    );
+    return NextResponse.redirect(new URL(`${successBase}?payment=failed`, request.url));
   }
 }

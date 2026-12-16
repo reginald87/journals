@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
-import { getAccessibleJournals, requireStaff } from "@/lib/admin";
+import { getAccessibleJournals, requirePublisherAdmin, requireStaff } from "@/lib/admin";
+import { isPublisherAdmin } from "@/lib/auth";
 import { logout } from "@/lib/auth-actions";
 import { mediaHref } from "@/lib/media";
 import { getPublisher } from "@/lib/queries";
@@ -23,12 +24,14 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
     getAccessibleJournals(),
     getPublisher(),
   ]);
+  const canManageUsers = isPublisherAdmin(user.role);
 
   return (
     <div className="admin-shell">
       <AdminSidebar
         publisherName={publisher?.name ?? "Integris Scholarly Publications"}
         publisherLogoUrl={mediaHref(publisher?.logoUrl)}
+        canManageUsers={canManageUsers}
         journals={journals.map((journal) => ({
           id: journal.id,
           name: journal.name,

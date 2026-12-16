@@ -156,20 +156,22 @@ export async function requireSubmissionManagerAccess(slug: string, submissionId?
 
 export async function writeAudit(input: {
   journalId?: string | null;
-  actorId: string;
+  actorId?: string | null;
   action: string;
   entityType: string;
   entityId: string;
   summary: string;
+  metadata?: unknown;
 }) {
   await db.cmsAuditLog.create({
     data: {
       journalId: input.journalId ?? null,
-      actorId: input.actorId,
+      actorId: input.actorId ?? null,
       action: input.action,
       entityType: input.entityType,
       entityId: input.entityId,
       summary: input.summary,
+      metadata: input.metadata === undefined ? "{}" : JSON.stringify(input.metadata),
     },
   });
 }
