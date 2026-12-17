@@ -216,6 +216,9 @@ async function getPaypalToken() {
 
 async function createPaypalCheckout(input: CheckoutInput) {
   const token = await getPaypalToken();
+  const payerEmail = input.payerEmail?.trim();
+  const validPayerEmail =
+    payerEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payerEmail) ? payerEmail : null;
   const response = await fetch(`${paypalBase()}/v2/checkout/orders`, {
     method: "POST",
     headers: {
@@ -241,7 +244,7 @@ async function createPaypalCheckout(input: CheckoutInput) {
         return_url: input.callbackUrl,
         cancel_url: input.cancelUrl,
       },
-      payer: { email_address: input.payerEmail },
+      ...(validPayerEmail ? { payer: { email_address: validPayerEmail } } : {}),
     }),
   });
   const body = await responseJson(response);
