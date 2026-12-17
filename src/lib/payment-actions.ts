@@ -83,10 +83,14 @@ async function startCheckoutFor(input: {
     revalidatePath("/admin/payments");
     return { ok: true as const, checkoutUrl: checkout.url };
   } catch (error) {
-    if (error instanceof Error) {
-      await db.payment.update({ where: { id: payment.id }, data: { status: "FAILED", failureReason: error.message } });
-    }
-    return { ok: false as const, error: "Payment could not be started." };
+    const msg =
+      error instanceof Error && error.message.trim()
+        ? error.message.trim().slice(0, 500)
+        : "Payment could not be started.";
+    await db.payment
+      .update({ where: { id: payment.id }, data: { status: "FAILED", failureReason: msg } })
+      .catch(() => undefined);
+    return { ok: false as const, error: msg };
   }
 }
 
