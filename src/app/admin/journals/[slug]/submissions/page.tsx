@@ -21,7 +21,7 @@ export default async function JournalSubmissionsPage({
   const { user, journal } = await requireJournalAccess(slug);
   const managesAll = await isJournalManager(user, journal.id);
 
-  const submissions = await db.submission.findMany({
+  const [submissions, batches] = await Promise.all([db.submission.findMany({
     where: {
       journalId: journal.id,
       ...(managesAll ? {} : { assignedEditorId: user.id }),
@@ -46,7 +46,13 @@ export default async function JournalSubmissionsPage({
       },
       _count: { select: { authors: true, files: true } },
     },
-  });
+  }),
+  db.submissionBatch.findMany({
+    where: { journalId: journal.id },
+    orderBy: { createdAt: "desc" },
+    take: 10,
+    include: { _count: { select: { submissions: true } }, paymentLinks: { orderBy: { createdAt: "desc" }, take: 3 } },
+  })]);
 
   return (
     <>
@@ -69,6 +75,37 @@ export default async function JournalSubmissionsPage({
       <div className="admin-actions" style={{ marginBottom: 16 }}>
         <Link className="admin-button secondary" href={`/admin/journals/${journal.slug}/submissions/bulk`}>Bulk institution intake</Link>
       </div>
+
+      {batches.length ? (
+        <section className="admin-section">
+          <div className="admin-section-head"><h2>Recent institution batches</h2><span>{batches.length}</span></div>
+          <table className="admin-table">
+            <thead><tr><th>Institution</th><th>Manuscripts</th><th>Batch payment link</th><th>Create link</th></tr></thead>
+            <tbody>
+              {batches.map((batch) => {
+                const active = batch.paymentLinks.find((l) => l.status === "ACTIVE");
+                return (
+                  <tr key={batch.id}>
+                    <td><span className="admin-table-main">{batch.institutionName}</span><span className="admin-table-sub">{batch.contactEmail || batch.contactName || "No contact"} · {formatSubmissionDate(batch.createdAt)}</span></td>
+                    <td>{batch._count.submissions}</td>
+                    <td>{active ? <a className="admin-link" href={`/pay/${active.token}`} target="_blank" rel="noreferrer">{formatMoney(active.amount, active.currency)} link</a> : (batch.paymentLinks[0]?.status === "PAID" ? <span className="admin-status live">Paid</span> : <span className="admin-table-sub">None</span>)}</td>
+                    <td>
+                      <form action={async (formData: FormData) => { "use server"; const { createBatchPaymentLink } = await import("@/lib/bulk-actions"); await createBatchPaymentLink(formData); }} className="admin-inline-form">
+                        <input type="hidden" name="journalSlug" value={journal.slug} />
+                        <input type="hidden" name="batchId" value={batch.id} />
+                        <input name="amount" type="number" min="1" step="0.01" placeholder="Amount" required style={{width:100}} />
+                        <select name="currency" defaultValue={journal.apcCurrency || "USD"}>{["USD","NGN","GBP","EUR","GHS","KES","ZAR","CAD","AUD"].map((c)=><option key={c} value={c}>{c}</option>)}</select>
+                        <button className="admin-button secondary" type="submit">Generate</button>
+                      </form>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <p className="admin-note">A batch payment link is one shared checkout for the institution (e.g. 50 manuscripts). Generating a link does not collect payment until the payer completes checkout.</p>
+        </section>
+      ) : null}
 
       <section className="admin-section">
         <div className="admin-section-head">

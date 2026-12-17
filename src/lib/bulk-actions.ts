@@ -227,6 +227,54 @@ export async function revokePaymentLink(formData: FormData) {
   back(slug, `/submissions/${submissionId}`, { saved: "Payment link revoked." });
 }
 
+export async function createBatchPaymentLink(formData: FormData) {
+  const slug = text(formData, "journalSlug");
+  const batchId = text(formData, "batchId");
+  const { user, journal } = await requireJournalAccess(slug);
+
+  const amountMajor = Number(text(formData, "amount"));
+  const currency = text(formData, "currency").toUpperCase() || "USD";
+  const description = text(formData, "description");
+  const payerName = text(formData, "payerName");
+  const payerEmail = normalizeEmail(text(formData, "payerEmail"));
+
+  if (!Number.isFinite(amountMajor) || amountMajor <= 0) back(slug, "/submissions", { error: "Enter a valid amount." });
+  if (!PAYMENT_CURRENCIES.includes(currency)) back(slug, "/submissions", { error: "Choose a supported currency." });
+  if (payerEmail && !isValidEmail(payerEmail)) back(slug, "/submissions", { error: "Enter a valid payer email." });
+
+  const batch = await db.submissionBatch.findFirst({ where: { id: batchId, journalId: journal.id }, include: { _count: { select: { submissions: true } } } });
+  if (!batch) back(slug, "/submissions", { error: "Batch not found." });
+
+  const token = randomBytes(24).toString("base64url");
+  const link = await db.paymentLink.create({
+    data: {
+      journalId: journal.id,
+      batchId: batch.id,
+      createdById: user.id,
+      token,
+      amount: Math.round(amountMajor * 100),
+      currency,
+      description: description || `APC for ${batch.institutionName} (${batch._count.submissions} manuscript(s))`,
+      payerName: payerName || batch.contactName,
+      payerEmail: payerEmail || batch.contactEmail,
+      status: "ACTIVE",
+    },
+  });
+
+  await writeAudit({
+    journalId: journal.id,
+    actorId: user.id,
+    action: "payment_link.batch_created",
+    entityType: "PaymentLink",
+    entityId: link.id,
+    summary: `Batch payment link created for ${batch.institutionName} (${currency} ${amountMajor}, ${batch._count.submissions} manuscript(s))`,
+    metadata: { batchId, amount: link.amount, currency, count: batch._count.submissions },
+  });
+
+  refresh(slug);
+  back(slug, "/submissions", { saved: `Batch payment link created for ${batch.institutionName}. Copy it from the batch row.` });
+}
+
 export async function manualPublishSubmission(formData: FormData) {
   const slug = text(formData, "journalSlug");
   const submissionId = text(formData, "submissionId");

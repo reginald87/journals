@@ -12,10 +12,17 @@ export default async function PublicPayPage({ params, searchParams }: { params: 
   const q = await searchParams;
   const link = await db.paymentLink.findUnique({
     where: { token },
-    include: { submission: { include: { journal: { select: { name: true, slug: true } } } }, payments: { orderBy: { createdAt: "desc" }, take: 5 } },
+    include: {
+      submission: { include: { journal: { select: { name: true, slug: true } } } },
+      batch: { include: { journal: { select: { name: true, slug: true } }, _count: { select: { submissions: true } } } },
+      payments: { orderBy: { createdAt: "desc" }, take: 5 },
+    },
   });
   if (!link) notFound();
 
+  const journalName = link.submission?.journal.name ?? (link as any).batch?.journal.name ?? "Journal";
+  const title = link.submission ? link.submission.title : `Bulk manuscript submission (${(link as any).batch?._count?.submissions ?? 0} manuscripts)`;
+  const reference = link.submission?.referenceCode ?? (link as any).batch?.institutionName ?? "Batch invoice";
   const paid = link.status === "PAID" || link.payments.some((p) => p.status === "PAID");
   const expired = link.expiresAt ? link.expiresAt < new Date() : false;
   const active = link.status === "ACTIVE" && !paid && !expired;
@@ -40,8 +47,8 @@ export default async function PublicPayPage({ params, searchParams }: { params: 
   return (
     <main style={{ maxWidth: 760, margin: "40px auto", padding: "0 20px", fontFamily: "system-ui, sans-serif" }}>
       <p style={{ letterSpacing: ".08em", fontSize: 12, color: "#666" }}>INTEGRIS JOURNALS · SECURE PAYMENT</p>
-      <h1 style={{ marginBottom: 8 }}>{link.submission.journal.name}</h1>
-      <p style={{ color: "#444" }}>Manuscript: <b>{link.submission.title}</b> ({link.submission.referenceCode})</p>
+      <h1 style={{ marginBottom: 8 }}>{journalName}</h1>
+      <p style={{ color: "#444" }}>{link.submission ? "Manuscript" : "Invoice for"}: <b>{title}</b> ({reference})</p>
 
       {q.payment === "success" ? <p style={{ background: "#ecfdf3", padding: 12, border: "1px solid #b7ebc6" }}>Payment received. Thank you.</p> : null}
       {q.payment === "cancelled" || q.cancelled ? <p style={{ background: "#fff8e6", padding: 12, border: "1px solid #f2d98a" }}>Payment was cancelled.</p> : null}

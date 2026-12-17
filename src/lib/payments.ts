@@ -492,23 +492,31 @@ export async function markPaymentPaid(input: MarkPaidInput) {
     }).catch(() => undefined);
   }
 
-  const submission = payment.submission;
-  if (submission.status === "COPYEDITING") {
-    await db.submission.update({
-      where: { id: submission.id },
+  if (payment.batchId) {
+    await db.submission.updateMany({
+      where: { batchId: payment.batchId, status: { in: ["SUBMITTED", "EDITORIAL_REVIEW", "UNDER_REVIEW", "REVISION_REQUESTED", "RESUBMITTED", "COPYEDITING"] } },
       data: { status: "PRODUCTION" },
-    });
-    submission.status = "PRODUCTION";
+    }).catch(() => undefined);
   }
 
-  try {
-    await notifyPaymentReceived(submission, {
-      amount: paid.amount,
-      currency: paid.currency,
-      provider: providerLabel(paid.provider),
-    });
-  } catch (error) {
-    console.error("Could not send the payment email.", error);
+  const submission = payment.submission;
+  if (submission) {
+    if (submission.status === "COPYEDITING") {
+      await db.submission.update({
+        where: { id: submission.id },
+        data: { status: "PRODUCTION" },
+      });
+      submission.status = "PRODUCTION";
+    }
+    try {
+      await notifyPaymentReceived(submission, {
+        amount: paid.amount,
+        currency: paid.currency,
+        provider: providerLabel(paid.provider),
+      });
+    } catch (error) {
+      console.error("Could not send the payment email.", error);
+    }
   }
 
   return paid;

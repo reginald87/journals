@@ -415,7 +415,9 @@ model SubmissionBatch {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  submissions Submission[]
+  submissions  Submission[]
+  paymentLinks PaymentLink[]
+  payments     Payment[]
 
   @@index([journalId, createdAt])
 }
@@ -644,58 +646,65 @@ model JournalMember {
 }
 
 model Payment {
-  id                    String          @id @default(cuid())
+  id                    String           @id @default(cuid())
   journalId             String
-  journal               Journal         @relation(fields: [journalId], references: [id], onDelete: Cascade)
-  submissionId          String
-  submission            Submission      @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  journal               Journal          @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  submissionId          String?
+  submission            Submission?      @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  batchId               String?
+  batch                 SubmissionBatch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
   userId                String?
-  user                  User?           @relation("PaymentPayer", fields: [userId], references: [id], onDelete: SetNull)
+  user                  User?            @relation("PaymentPayer", fields: [userId], references: [id], onDelete: SetNull)
   provider              PaymentProvider
   providerReference     String?
   providerTransactionId String?
   amount                Int
   currency              String
-  status                PaymentStatus   @default(PENDING)
+  status                PaymentStatus    @default(PENDING)
   checkoutUrl           String?
   payerEmail            String
   payerName             String
-  metadata              String          @default("{}") @db.LongText
+  metadata              String           @default("{}") @db.LongText
   failureReason         String?
   paidAt                DateTime?
-  createdAt             DateTime        @default(now())
-  updatedAt             DateTime        @updatedAt
-  paymentLink           PaymentLink?    @relation(fields: [paymentLinkId], references: [id])
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+  paymentLink           PaymentLink?     @relation(fields: [paymentLinkId], references: [id])
   paymentLinkId         String?
 
   @@unique([provider, providerReference])
   @@index([submissionId, status])
   @@index([provider, providerTransactionId])
+  @@index([paymentLinkId])
+  @@index([batchId])
 }
 
 model PaymentLink {
-  id           String     @id @default(cuid())
+  id           String           @id @default(cuid())
   journalId    String
-  journal      Journal    @relation(fields: [journalId], references: [id], onDelete: Cascade)
-  submissionId String
-  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  journal      Journal          @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  submissionId String?
+  submission   Submission?      @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  batchId      String?
+  batch        SubmissionBatch? @relation(fields: [batchId], references: [id], onDelete: Cascade)
   createdById  String?
-  createdBy    User?      @relation("PaymentLinkCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  token        String     @unique
+  createdBy    User?            @relation("PaymentLinkCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  token        String           @unique
   amount       Int
   currency     String
-  description  String     @default("")
-  payerEmail   String     @default("")
-  payerName    String     @default("")
-  status       String     @default("ACTIVE")
+  description  String           @default("")
+  payerEmail   String           @default("")
+  payerName    String           @default("")
+  status       String           @default("ACTIVE")
   expiresAt    DateTime?
   paidAt       DateTime?
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
 
   payments Payment[]
 
   @@index([submissionId, status])
+  @@index([batchId, status])
   @@index([journalId, createdAt])
 }
 

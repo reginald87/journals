@@ -24,7 +24,8 @@ async function resolveRootUrl() {
 }
 
 async function startCheckoutFor(input: {
-  submissionId: string;
+  submissionId?: string | null;
+  batchId?: string | null;
   journalId: string;
   journalName: string;
   submissionTitle: string;
@@ -42,7 +43,8 @@ async function startCheckoutFor(input: {
   const payment = await db.payment.create({
     data: {
       journalId: input.journalId,
-      submissionId: input.submissionId,
+      submissionId: input.submissionId ?? null,
+      batchId: input.batchId ?? null,
       paymentLinkId: input.paymentLinkId ?? null,
       userId: input.userId ?? null,
       provider: input.provider,
@@ -77,7 +79,7 @@ async function startCheckoutFor(input: {
     });
 
     revalidatePath("/author");
-    revalidatePath(`/author/submissions/${input.submissionId}`);
+    if (input.submissionId) revalidatePath(`/author/submissions/${input.submissionId}`);
     revalidatePath("/admin/payments");
     return { ok: true as const, checkoutUrl: checkout.url };
   } catch (error) {
@@ -156,12 +158,16 @@ export async function startPaymentLinkCheckout(formData: FormData) {
 
   const link = await db.paymentLink.findUnique({
     where: { token },
-    include: { submission: { include: { journal: true, payments: { where: { status: "PAID" }, take: 1 } } } },
+    include: {
+      submission: { include: { journal: true, payments: { where: { status: "PAID" }, take: 1 } } },
+      batch: { include: { journal: true, _count: { select: { submissions: true } } } },
+    },
   });
   if (!link) return { ok: false, error: "Payment link not found." };
   if (link.status !== "ACTIVE") return { ok: false, error: "This payment link is no longer active." };
   if (link.expiresAt && link.expiresAt < new Date()) return { ok: false, error: "This payment link has expired." };
-  if (link.paidAt || link.submission.payments.length > 0) return { ok: false, error: "This payment has already been received." };
+  if (link.paidAt) return { ok: false, error: "This payment has already been received." };
+  if (link.submission && link.submission.payments.length > 0) return { ok: false, error: "This payment has already been received." };
 
   const currency = link.currency.toUpperCase();
   if (!isProviderSupported(providerValue, currency)) {
@@ -178,11 +184,16 @@ export async function startPaymentLinkCheckout(formData: FormData) {
   if (pending?.checkoutUrl) return { ok: true, checkoutUrl: pending.checkoutUrl };
 
   const root = await resolveRootUrl();
+  const journal = link.submission?.journal ?? link.batch?.journal;
+  const title = link.submission?.title ?? `Bulk submission - ${link.batch?.institutionName ?? "Institution"} (${link.batch?._count.submissions ?? 0} manuscripts)`;
+  if (!journal) return { ok: false, error: "Payment link is misconfigured." };
+
   return startCheckoutFor({
-    submissionId: link.submissionId,
+    submissionId: link.submissionId ?? null,
+    batchId: link.batchId ?? null,
     journalId: link.journalId,
-    journalName: link.submission.journal.name,
-    submissionTitle: link.submission.title,
+    journalName: journal.name,
+    submissionTitle: title,
     amount: link.amount,
     currency,
     provider: providerValue,
