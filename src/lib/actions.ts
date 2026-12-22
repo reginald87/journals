@@ -11,6 +11,7 @@ import {
   notifyAccountCreated,
   notifySubmissionStatus,
 } from "./notifications";
+import { sendActivationEmail } from "./account-activation";
 import { SubmissionFileKind } from "@prisma/client";
 
 export type SubmissionFormState = {
@@ -160,12 +161,28 @@ export async function submitManuscript(
           "An account already exists for this email address. Enter its password, or sign in before submitting.",
       };
     }
+    if (!existingAccount.emailVerifiedAt) {
+      try { await sendActivationEmail({ id: existingAccount.id, name: existingAccount.name, email: existingAccount.email }); } catch (e) { console.error("Could not resend activation email.", e); }
+      return {
+        status: "error",
+        message:
+          "This account exists but has not been activated yet. We sent an activation email. Please activate your account, then sign in and submit your manuscript.",
+      };
+    }
   }
 
-  const passwordHash =
-    !currentUser && (!existingAccount || !existingAccount.passwordHash)
-      ? await hashPassword(password)
-      : null;
+  if (!currentUser && (!existingAccount || !existingAccount.passwordHash)) {
+    const passwordHash = await hashPassword(password);
+    const account = existingAccount
+      ? await db.user.update({ where: { id: existingAccount.id }, data: { name: authorName, affiliation: authorAffiliation, orcid: authorOrcid || null, passwordHash, isActive: true, emailVerifiedAt: null } })
+      : await db.user.create({ data: { email: authorEmail, name: authorName, affiliation: authorAffiliation, orcid: authorOrcid || null, passwordHash, role: "AUTHOR", isActive: true, emailVerifiedAt: null } });
+    try { await sendActivationEmail({ id: account.id, name: account.name, email: account.email }); } catch (e) { console.error("Could not send activation email.", e); }
+    return {
+      status: "error",
+      message:
+        "Your author account was created. Please check your email and activate your account before submitting a manuscript. After activation, sign in and submit your manuscript.",
+    };
+  }
 
   const journal = await db.journal.findFirst({
     where: { slug: journalSlug, isPublished: true },
@@ -183,6 +200,20 @@ export async function submitManuscript(
       select: { id: true },
     });
     resolvedSectionId = section?.id ?? null;
+  }
+
+  const normalizedTitle = title.toLowerCase().replace(/\s+/g, " ").trim();
+  const possibleDuplicates = await db.submission.findMany({
+    where: { journalId: journal.id, status: { not: "WITHDRAWN" }, authors: { some: { email: { equals: authorEmail } } } },
+    select: { referenceCode: true, title: true },
+    take: 50,
+  });
+  const duplicate = possibleDuplicates.find((s) => s.title.toLowerCase().replace(/\s+/g, " ").trim() === normalizedTitle);
+  if (duplicate) {
+    return {
+      status: "error",
+      message: `A similar manuscript has already been submitted to this journal by this corresponding author (${duplicate.referenceCode}). If you need to update it, contact the editorial office or submit a revised version through the existing submission.`,
+    };
   }
 
   const reviewerNames = formData.getAll("reviewerName").map(optionalString);
@@ -229,27 +260,15 @@ export async function submitManuscript(
               orcid: authorOrcid || currentUser.orcid,
             },
           })
-        : existingAccount
-          ? await transaction.user.update({
-              where: { id: existingAccount.id },
-              data: {
-                name: authorName,
-                affiliation: authorAffiliation,
-                orcid: authorOrcid || null,
-                passwordHash: existingAccount.passwordHash ?? passwordHash,
-                isActive: true,
-              },
-            })
-          : await transaction.user.create({
-              data: {
-                email: authorEmail,
-                name: authorName,
-                affiliation: authorAffiliation,
-                orcid: authorOrcid || null,
-                passwordHash: passwordHash ?? "",
-                role: "AUTHOR",
-              },
-            });
+        : await transaction.user.update({
+            where: { id: (existingAccount as { id: string }).id },
+            data: {
+              name: authorName,
+              affiliation: authorAffiliation || existingAccount?.affiliation || "",
+              orcid: authorOrcid || existingAccount?.orcid || null,
+              isActive: true,
+            },
+          });
 
       await transaction.journalMember.upsert({
         where: {
@@ -391,18 +410,7 @@ export async function submitManuscript(
     }
 
     let notificationError: unknown = null;
-    if (passwordHash) {
-      try {
-        await notifyAccountCreated({
-          id: userId,
-          name: authorName,
-          email: authorEmail,
-        });
-      } catch (error) {
-        notificationError = error;
-        console.error("Could not send account creation notification.", error);
-      }
-    }
+
 
     try {
       const fullSubmission = await db.submission.findUnique({

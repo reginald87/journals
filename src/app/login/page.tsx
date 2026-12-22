@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/admin/LoginForm";
+import { ResendActivationForm } from "@/components/admin/ResendActivationForm";
 import { getCurrentUser, homePathForRole } from "@/lib/auth";
 import "./login.css";
 
@@ -14,7 +15,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const user = await getCurrentUser();
   if (user) redirect(homePathForRole(user.role));
 
-  const { next, reset } = await searchParams;
+  const { next, reset, activate, activated } = await searchParams;
   const target = typeof next === "string" && next.startsWith("/") ? next : "";
 
   return (
@@ -52,7 +53,10 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             Enter your author, reviewer, or publisher staff credentials.
           </p>
           {reset ? <p className="login-help" style={{ marginBottom: 16 }}>Password updated. Sign in with your new password.</p> : null}
+          {activate ? <p className="login-help" style={{ marginBottom: 16 }}>Account created. Check your email and activate your account before signing in or submitting a manuscript.</p> : null}
+          {activated ? <p className="login-help" style={{ marginBottom: 16 }}>Your account is activated. You can sign in now.</p> : null}
           <LoginForm next={target} />
+          <ResendActivationForm />
           <Link className="login-back" href="/register">
             New author? Create an account
           </Link>

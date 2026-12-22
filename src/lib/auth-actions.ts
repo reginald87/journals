@@ -14,6 +14,7 @@ import {
   verifyPassword,
 } from "./auth";
 import { notifyAccountCreated } from "./notifications";
+import { sendActivationEmail } from "./account-activation";
 import { sendEmail } from "./email";
 
 export type LoginState = {
@@ -54,6 +55,9 @@ export async function login(
 
   if (!user || !user.passwordHash || !user.isActive || !passwordValid) {
     return { error: "The email address or password is not correct." };
+  }
+  if (!user.emailVerifiedAt) {
+    return { error: "Please activate your account first. Check your email for the activation link, or use the resend option below." };
   }
 
   await createSession(user.id);
@@ -111,6 +115,7 @@ export async function register(
           orcid: orcid || null,
           passwordHash,
           isActive: true,
+          emailVerifiedAt: null,
         },
       })
     : await db.user.create({
@@ -121,29 +126,18 @@ export async function register(
           orcid: orcid || null,
           passwordHash,
           role: "AUTHOR",
+          isActive: true,
+          emailVerifiedAt: null,
         },
       });
 
-  await createSession(user.id);
-
   try {
-    await notifyAccountCreated({
-      id: user.id,
-      name: user.name,
-      email: user.email,
-    });
+    await sendActivationEmail({ id: user.id, name: user.name, email: user.email });
   } catch (error) {
-    console.error("Could not send the account creation email.", error);
+    console.error("Could not send the account activation email.", error);
   }
 
-  const fallback = homePathForRole(user.role);
-  const requested = safeNext(next, fallback);
-  const target =
-    requested.startsWith("/admin") && !canManageCms(user.role)
-      ? fallback
-      : requested;
-
-  redirect(target);
+  redirect(`/login?activate=1&email=${encodeURIComponent(email)}&next=${encodeURIComponent(safeNext(next, "/author"))}`);
 }
 
 export async function logout() {

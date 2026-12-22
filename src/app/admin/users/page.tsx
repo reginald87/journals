@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { requirePublisherAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
-import { createAdminUser, updateAdminUser } from "@/lib/bulk-actions";
+import { createAdminUser, deleteAdminUser, updateAdminUser } from "@/lib/bulk-actions";
 
 export const metadata: Metadata = { title: "Admin users" };
 
@@ -67,6 +67,11 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                     <label className="admin-check"><input type="checkbox" name="isActive" defaultChecked={u.isActive} /> Active</label>
                     <input name="password" type="password" placeholder="New password (optional)" minLength={8} />
                     <button className="admin-button secondary" type="submit">Save</button>
+                  </form>
+                  <form action={deleteAdminUser} className="admin-inline-form" style={{marginTop:8}}>
+                    <input type="hidden" name="userId" value={u.id} />
+                    <input name="confirmEmail" placeholder="Type email to delete" aria-label="Confirm email to delete" style={{minWidth:180}} />
+                    <button className="admin-button secondary" type="submit">Delete user + manuscripts</button>
                   </form>
                 </td>
               </tr>

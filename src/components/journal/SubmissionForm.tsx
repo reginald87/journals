@@ -307,8 +307,7 @@ export function SubmissionForm({
           <div className="reviewer-block">
             <h2>Author account</h2>
             <p>
-              Create a password to track this manuscript, receive editorial
-              updates, and follow it through to publication.
+              To submit, use an activated author account. If you create a new account here, we will send an activation email and you will submit after activation (for account security and to prevent duplicate/spam submissions).
             </p>
             <div className="form-row">
               <div className="field">
@@ -336,9 +335,8 @@ export function SubmissionForm({
               </div>
             </div>
             <p className="hint">
-              Already have an account? Use its password above, or{" "}
-              <a href="/login">sign in first</a>. You can also{" "}
-              <a href="/register">create an account</a> before submitting.
+              Already have an activated account? Use its password above, or <a href="/login">sign in first</a>.
+              New account? Create one here or <a href="/register">register first</a>; you must activate by email before submission is accepted.
             </p>
           </div>
         ) : null}

@@ -377,7 +377,7 @@ export async function createAdminUser(formData: FormData) {
   if (existing) redirect("/admin/users?error=That+email+address+is+already+in+use.");
 
   const user = await db.user.create({
-    data: { name, email, role, affiliation, isActive: true, passwordHash: await hashPassword(password) },
+    data: { name, email, role, affiliation, isActive: true, emailVerifiedAt: new Date(), passwordHash: await hashPassword(password) },
   });
 
   try {
@@ -417,4 +417,48 @@ export async function updateAdminUser(formData: FormData) {
   await writeAudit({ actorId: actor.id, action: "user.updated", entityType: "User", entityId: userId, summary: `User updated: ${email} (${role})${password ? " [password reset]" : ""}`, metadata: { email, role, isActive, passwordReset: Boolean(password) } });
   revalidatePath("/admin/users");
   redirect("/admin/users?saved=User+updated.");
+}
+
+export async function deleteAdminUser(formData: FormData) {
+  const actor = await requirePublisherAdmin();
+  const userId = text(formData, "userId");
+  const confirm = text(formData, "confirmEmail");
+  if (!userId) redirect("/admin/users?error=User+not+found.");
+  if (actor.id === userId) redirect("/admin/users?error=You+cannot+delete+your+own+account.");
+
+  const target = await db.user.findUnique({
+    where: { id: userId },
+    include: {
+      _count: { select: { submissions: true, assignedSubmissions: true, reviewAssignments: true, decisions: true, submissionComments: true, auditLogs: true, memberships: true } },
+    },
+  });
+  if (!target) redirect("/admin/users?error=User+not+found.");
+  if (confirm.toLowerCase() !== target.email.toLowerCase()) redirect("/admin/users?error=Type+the+user+email+to+confirm+deletion.");
+
+  const { deleteStorageFile } = await import("./storage");
+  const submissions = await db.submission.findMany({
+    where: { submittedById: userId },
+    select: { id: true, referenceCode: true, files: { select: { storageKey: true } }, article: { select: { files: { select: { storageKey: true } } } } },
+  });
+  for (const s of submissions) {
+    for (const f of s.files) { try { await deleteStorageFile(f.storageKey); } catch {} }
+    for (const f of s.article?.files ?? []) { try { await deleteStorageFile(f.storageKey); } catch {} }
+  }
+
+  await db.$transaction(async (tx) => {
+    await tx.submission.deleteMany({ where: { submittedById: userId } });
+    await tx.submission.updateMany({ where: { assignedEditorId: userId }, data: { assignedEditorId: null } });
+    await tx.reviewRound.updateMany({ where: { editorId: userId }, data: { editorId: null } });
+    await tx.reviewerAssignment.updateMany({ where: { invitedById: userId }, data: { invitedById: null } });
+    await tx.payment.updateMany({ where: { userId }, data: { userId: null } });
+    await tx.paymentLink.updateMany({ where: { createdById: userId }, data: { createdById: null } });
+    await tx.submissionBatch.updateMany({ where: { createdById: userId }, data: { createdById: null } });
+    await tx.contactMessage.updateMany({ where: { repliedById: userId }, data: { repliedById: null } });
+    await tx.cmsAuditLog.create({ data: { actorId: actor.id, action: "user.deleted", entityType: "User", entityId: userId, summary: `User deleted: ${target.email} (submitted manuscripts deleted: ${submissions.length})`, metadata: JSON.stringify({ email: target.email, submissionIds: submissions.map((s)=>s.id), submissionCodes: submissions.map((s)=>s.referenceCode) }) } });
+    await tx.user.delete({ where: { id: userId } });
+  });
+
+  revalidatePath("/admin/users");
+  revalidatePath("/admin/submissions");
+  redirect(`/admin/users?saved=User+deleted.+${submissions.length}+submitted+manuscript(s)+removed.`);
 }
