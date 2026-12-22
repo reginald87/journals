@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { submitManuscript, type SubmissionFormState } from "@/lib/actions";
 
 type Reviewer = { name: string; email: string; affiliation: string };
@@ -28,6 +28,8 @@ export function SubmissionForm({
   const [state, formAction, pending] = useActionState(submitManuscript, initialState);
   const [reviewers, setReviewers] = useState<Reviewer[]>([{ ...emptyReviewer }]);
   const [step, setStep] = useState(0);
+  const [stepError, setStepError] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const steps = [
     { title: "Manuscript" },
     { title: "Authors" },
@@ -50,6 +52,11 @@ export function SubmissionForm({
           <a className="button-dark" href="/author">
             Open your author dashboard
           </a>
+          {!isSignedIn ? (
+            <a className="link-quiet" href="/login?next=/author">
+              Sign in to dashboard
+            </a>
+          ) : null}
           <a className="link-quiet" href="submit">
             Start another submission
           </a>
@@ -80,13 +87,90 @@ export function SubmissionForm({
     );
   }
 
+  function value(name: string) {
+    const field = formRef.current?.elements.namedItem(name);
+    if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement) {
+      return field.value.trim();
+    }
+    return "";
+  }
+
+  function file(name: string) {
+    const field = formRef.current?.elements.namedItem(name);
+    return field instanceof HTMLInputElement ? field.files?.[0] ?? null : null;
+  }
+
+  function validateStep(currentStep: number) {
+    if (currentStep === 0) {
+      if (value("title").length < 5) return "Please enter a manuscript title (at least 5 characters).";
+      const manuscript = file("manuscript");
+      if (!manuscript || manuscript.size === 0) return "Please upload your manuscript file.";
+      const name = manuscript.name.toLowerCase();
+      const ok = [".pdf", ".doc", ".docx"].some((ext) => name.endsWith(ext));
+      if (!ok) return "Please upload a PDF or Word manuscript file (.pdf, .doc, .docx).";
+      if (manuscript.size > 20 * 1024 * 1024) return "The manuscript file must be 20 MB or smaller.";
+      if (value("abstract").length < 50) return "Please enter an abstract of at least 50 characters.";
+    }
+    if (currentStep === 1) {
+      if (!value("authorName")) return "Please enter the corresponding author's name.";
+      const email = value("authorEmail");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "Please enter a valid email address for the corresponding author.";
+      if (!isSignedIn) {
+        const password = value("password");
+        const confirm = value("confirmPassword");
+        if (password.length < 8) return "Choose a password of at least 8 characters so you can access your author dashboard.";
+        if (password !== confirm) return "The passwords do not match.";
+      }
+      const coName = value("coAuthorName");
+      const coEmail = value("coAuthorEmail");
+      if ((coName || coEmail) && (!coName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(coEmail))) {
+        return "Each co-author needs a name and a valid email address, or leave both fields blank.";
+      }
+    }
+    if (currentStep === 2) {
+      const hasIncompleteReviewer = reviewers.some((r) => (r.name.trim() || r.email.trim()) && (!r.name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email.trim())));
+      if (hasIncompleteReviewer) return "Each suggested reviewer needs a name and a valid email address, or remove the incomplete row.";
+      const consent = formRef.current?.elements.namedItem("consent");
+      if (consent instanceof HTMLInputElement && !consent.checked) return "Please confirm that the submission is authorised and accurate.";
+    }
+    return null;
+  }
+
+  function goNext() {
+    const error = validateStep(step);
+    if (error) {
+      setStepError(error);
+      return;
+    }
+    setStepError(null);
+    setStep((current) => Math.min(steps.length - 1, current + 1));
+  }
+
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    for (let i = 0; i < steps.length; i += 1) {
+      const error = validateStep(i);
+      if (error) {
+        event.preventDefault();
+        setStep(i);
+        setStepError(error);
+        return;
+      }
+    }
+    setStepError(null);
+  }
+
   return (
-    <form className="submission-form" action={formAction} noValidate>
+    <form ref={formRef} className="submission-form" action={formAction} noValidate onSubmit={handleSubmit}>
       <input type="hidden" name="journalSlug" value={journalSlug} />
 
       {state.status === "error" ? (
         <div className="form-message error" role="alert">
           {state.message}
+        </div>
+      ) : null}
+      {stepError ? (
+        <div className="form-message error" role="alert">
+          {stepError}
         </div>
       ) : null}
 
@@ -107,11 +191,11 @@ export function SubmissionForm({
             id="manuscript"
             name="manuscript"
             type="file"
-            accept=".pdf,.doc,.docx"
+            accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             required
           />
           <span className="hint">
-            Upload the manuscript file. PDF or Word documents are accepted.
+            Upload the manuscript file (PDF or Word, up to 20 MB).
           </span>
         </div>
         <div className="field">
@@ -392,7 +476,7 @@ export function SubmissionForm({
         {step < steps.length - 1 ? (
           <button
             type="button"
-            onClick={() => setStep((current) => Math.min(steps.length - 1, current + 1))}
+            onClick={goNext}
           >
             Next
           </button>

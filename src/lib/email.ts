@@ -59,15 +59,16 @@ export async function sendEmail(message: EmailMessage): Promise<EmailResult> {
   const transport = getTransporter();
 
   if (!transport) {
+    const reason = "SMTP is not configured (SMTP_HOST missing).";
     console.info(
       [
-        "[email:console] SMTP is not configured; logging the message instead.",
+        `[email:console] ${reason} Logging the message instead.`,
         `To: ${message.to}`,
         `Subject: ${message.subject}`,
         message.text,
       ].join("\n"),
     );
-    return { provider: "console", sent: true };
+    return { provider: "console", sent: false, error: reason };
   }
 
   try {

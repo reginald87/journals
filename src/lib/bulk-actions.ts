@@ -7,6 +7,7 @@ import type { SubmissionStatus, UserRole } from "@prisma/client";
 import { db } from "./db";
 import { requireJournalAccess, requirePublisherAdmin, requireSubmissionManagerAccess, writeAudit } from "./admin";
 import { hashPassword, normalizeEmail } from "./auth";
+import { notifyAccountCreated, notifySubmissionStatus } from "./notifications";
 import { PAYMENT_CURRENCIES } from "./payments";
 import { getPublisherUrl } from "./site";
 import { ARTICLE_UPLOAD_EXTENSIONS, buildStorageKey, isAllowedUpload } from "./uploads";
@@ -39,9 +40,10 @@ async function resolveSubmitter(input: { email: string; name: string; affiliatio
   const email = normalizeEmail(input.email);
   const existing = await db.user.findUnique({ where: { email } });
   if (existing) {
-    return db.user.update({ where: { id: existing.id }, data: { name: input.name || existing.name, affiliation: input.affiliation || existing.affiliation, isActive: true } });
+    const user = await db.user.update({ where: { id: existing.id }, data: { name: input.name || existing.name, affiliation: input.affiliation || existing.affiliation, isActive: true } });
+    return { user, created: false };
   }
-  return db.user.create({
+  const user = await db.user.create({
     data: {
       email,
       name: input.name || email.split("@")[0],
@@ -51,6 +53,12 @@ async function resolveSubmitter(input: { email: string; name: string; affiliatio
       passwordHash: await hashPassword(randomBytes(12).toString("hex")),
     },
   });
+  try {
+    await notifyAccountCreated({ id: user.id, name: user.name, email: user.email });
+  } catch (error) {
+    console.error("Could not send the account creation email.", error);
+  }
+  return { user, created: true };
 }
 
 export async function createBulkInstitutionSubmissions(formData: FormData) {
@@ -86,7 +94,7 @@ export async function createBulkInstitutionSubmissions(formData: FormData) {
   }
 
   const submitterEmail = contactEmail || authorEmails.find((e) => isValidEmail(e)) || "";
-  const submitter = await resolveSubmitter({ email: submitterEmail, name: contactName || institutionName, affiliation: institutionName });
+  const { user: submitter } = await resolveSubmitter({ email: submitterEmail, name: contactName || institutionName, affiliation: institutionName });
 
   const batch = await db.submissionBatch.create({
     data: { journalId: journal.id, createdById: user.id, institutionName, contactName, contactEmail, notes },
@@ -96,7 +104,7 @@ export async function createBulkInstitutionSubmissions(formData: FormData) {
   for (let i = 0; i < titles.length; i++) {
     const email = authorEmails[i] || contactEmail;
     const name = authorNames[i] || contactName || institutionName;
-    const authorUser = email === submitter.email ? submitter : await resolveSubmitter({ email, name, affiliation: affiliations[i] || institutionName });
+    const { user: authorUser } = email === submitter.email ? { user: submitter } : await resolveSubmitter({ email, name, affiliation: affiliations[i] || institutionName });
 
     const submission = await db.submission.create({
       data: {
@@ -138,6 +146,22 @@ export async function createBulkInstitutionSubmissions(formData: FormData) {
           uploadedById: user.id,
         },
       });
+    }
+
+    if (defaultStatus !== "DRAFT") {
+      try {
+        await notifySubmissionStatus({
+          id: submission.id,
+          referenceCode: submission.referenceCode,
+          title: submission.title,
+          status: defaultStatus,
+          journal,
+          submittedBy: { id: authorUser.id, name: authorUser.name, email: authorUser.email },
+          authors: [{ userId: authorUser.id, name, email }],
+        }, defaultStatus);
+      } catch (error) {
+        console.error("Could not send the bulk submission notification.", error);
+      }
     }
   }
 
@@ -282,7 +306,7 @@ export async function manualPublishSubmission(formData: FormData) {
 
   const submission = await db.submission.findFirst({
     where: { id: submissionId, journalId: journal.id },
-    include: { authors: { orderBy: { sortOrder: "asc" } }, article: true },
+    include: { authors: { orderBy: { sortOrder: "asc" } }, article: true, submittedBy: true, journal: { include: { publisher: true } } },
   });
   if (!submission) back(slug, "/submissions", { error: "Submission not found." });
 
@@ -313,6 +337,13 @@ export async function manualPublishSubmission(formData: FormData) {
   }
 
   await db.submission.update({ where: { id: submission.id }, data: { status: "PUBLISHED" } });
+
+  try {
+    await notifySubmissionStatus({ ...submission, status: "PUBLISHED" }, "PUBLISHED", { articleId: articleId ?? undefined });
+  } catch (error) {
+    console.error("Could not send the publication email.", error);
+  }
+
   await writeAudit({
     journalId: journal.id,
     actorId: user.id,
@@ -325,7 +356,7 @@ export async function manualPublishSubmission(formData: FormData) {
 
   refresh(slug);
   revalidatePath(`/journals/${slug}`, "layout");
-  back(slug, `/submissions/${submissionId}`, { saved: "Submission published." });
+  back(slug, `/submissions/${submissionId}`, { saved: "Submission published and authors notified." });
 }
 
 export async function createAdminUser(formData: FormData) {
@@ -348,6 +379,12 @@ export async function createAdminUser(formData: FormData) {
   const user = await db.user.create({
     data: { name, email, role, affiliation, isActive: true, passwordHash: await hashPassword(password) },
   });
+
+  try {
+    await notifyAccountCreated({ id: user.id, name: user.name, email: user.email, passwordWasSet: true });
+  } catch (error) {
+    console.error("Could not send the account creation email.", error);
+  }
 
   await writeAudit({ actorId: actor.id, action: "user.created", entityType: "User", entityId: user.id, summary: `Admin user created: ${email} (${role})`, metadata: { email, role } });
   revalidatePath("/admin/users");

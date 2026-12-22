@@ -124,15 +124,18 @@ export function JournalDirectory({
                       alt=""
                     />
                   ) : (
-                    <span
-                      className="directory-cover-title"
-                      dangerouslySetInnerHTML={{
-                        __html:
-                          journal.coverTitle ||
-                          journal.shortName ||
-                          journal.name,
-                      }}
-                    />
+                    <span className="directory-cover-fallback">
+                      <span className="directory-cover-mark">ISP</span>
+                      <span
+                        className="directory-cover-title"
+                        dangerouslySetInnerHTML={{
+                          __html:
+                            journal.coverTitle ||
+                            journal.shortName ||
+                            journal.name,
+                        }}
+                      />
+                    </span>
                   )}
                 </span>
               </span>

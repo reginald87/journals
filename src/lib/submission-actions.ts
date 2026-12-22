@@ -12,7 +12,7 @@ import type {
 import { canManageSubmission, requireJournalAccess, requireSubmissionAccess, requireSubmissionManagerAccess, writeAudit } from "./admin";
 import { normalizeEmail, requireUser } from "./auth";
 import { db } from "./db";
-import { notifySubmissionDecision, notifySubmissionStatus } from "./notifications";
+import { notifyAccountCreated, notifySubmissionDecision, notifySubmissionStatus } from "./notifications";
 import { sendEmail } from "./email";
 import { isScheduledPublication, normalizeDoi } from "./publishing";
 import { putSubmissionFile } from "./storage";
@@ -632,6 +632,7 @@ export async function assignReviewer(formData: FormData) {
   if (!round) back(journal.slug, `/submissions/${submissionId}`, { error: "Review round not found." });
 
   let reviewer = await db.user.findUnique({ where: { email } });
+  let reviewerCreated = false;
   if (!reviewer) {
     reviewer = await db.user.create({
       data: {
@@ -641,6 +642,15 @@ export async function assignReviewer(formData: FormData) {
         isActive: true,
       },
     });
+    reviewerCreated = true;
+  }
+
+  if (reviewerCreated) {
+    try {
+      await notifyAccountCreated({ id: reviewer.id, name: reviewer.name, email: reviewer.email });
+    } catch (error) {
+      console.error("Could not send the reviewer account creation email.", error);
+    }
   }
 
   await db.reviewerAssignment.upsert({
@@ -654,10 +664,13 @@ export async function assignReviewer(formData: FormData) {
   const loginUrl = base ? `${base}/login?next=/reviewer` : "/login?next=/reviewer";
   const resetUrl = base ? `${base}/forgot-password` : "/forgot-password";
   const bodyText = `Dear ${reviewer.name},\n\nYou have been invited to review "${round.submission.title}" (${round.submission.referenceCode}) for ${round.submission.journal.name}.\n\nSign in to view the manuscript and submit your review: ${loginUrl}\nIf you do not have a password yet, set one here: ${resetUrl}\n\nThank you.`;
+  let emailError: string | null = null;
   try {
     const result = await sendEmail({ to: reviewer.email, subject, text: bodyText, replyTo: round.submission.journal.contactEmail ?? round.submission.journal.submissionEmail ?? undefined });
     await db.notification.create({ data: { userId: reviewer.id, journalId: journal.id, submissionId, recipientEmail: reviewer.email, kind: "review.invited", subject, body: bodyText, provider: result.provider, status: result.sent ? "SENT" : "FAILED", error: result.error ?? null, sentAt: result.sent ? new Date() : null } });
+    if (!result.sent) emailError = result.error ?? "Email could not be delivered.";
   } catch (error) {
+    emailError = error instanceof Error ? error.message : "Email could not be delivered.";
     console.error("Could not send review invitation.", error);
   }
 
@@ -671,7 +684,7 @@ export async function assignReviewer(formData: FormData) {
   });
 
   refreshJournal(journal.slug);
-  back(journal.slug, `/submissions/${submissionId}`, { saved: "Reviewer invited." });
+  back(journal.slug, `/submissions/${submissionId}`, emailError ? { error: `Reviewer assigned, but invitation email was not delivered: ${emailError}` } : { saved: "Reviewer invited and notification email sent." });
 }
 
 export async function recordReview(formData: FormData) {

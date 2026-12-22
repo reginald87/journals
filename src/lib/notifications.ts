@@ -377,14 +377,14 @@ export async function notifyAccountCreated(user: {
   const base = await siteBaseUrl();
   const dashboardUrl = `${base}/author`;
   const publisherName = "Integris Scholarly Publications";
-  const subject = "Your author account is ready";
+  const subject = "Your account is ready";
   const text = [
     `Dear ${user.name},`,
     "",
-    "An author account has been created for you on the Integris Scholarly Publications platform.",
+    "An account has been created for you on the Integris Scholarly Publications platform.",
     "Use it to track your submissions, read editorial updates, and follow your articles through to publication.",
     "",
-    `Open your author dashboard: ${dashboardUrl}`,
+    `Open your dashboard: ${dashboardUrl}`,
     "",
     publisherName,
   ].join("\n");
@@ -395,14 +395,14 @@ export async function notifyAccountCreated(user: {
     body: `
       <p style="margin:0 0 14px;">Dear ${escapeHtml(user.name)},</p>
       <h1 style="font-family:Georgia,'Times New Roman',serif;font-size:26px;line-height:1.25;margin:0 0 14px;font-weight:normal;">
-        Your author account is ready.
+        Your account is ready.
       </h1>
       <p style="margin:0;">
-        An author account has been created for you on the Integris Scholarly
+        An account has been created for you on the Integris Scholarly
         Publications platform. Use it to track your submissions, read editorial
         updates, and follow your articles through to publication.
       </p>
-      ${actionButton("Open your author dashboard", dashboardUrl)}
+      ${actionButton("Open your dashboard", dashboardUrl)}
     `,
   });
 
@@ -460,20 +460,24 @@ export async function notifySubmissionStatus(
   const showApc = status === "COPYEDITING" || status === "PRODUCTION";
 
   for (const recipient of recipientsFor(submission)) {
-    await deliver({
-      submission,
-      recipient,
-      kind: `submission.${status.toLowerCase()}`,
-      subject: copy.subject,
-      headline: copy.headline,
-      intro: copy.intro,
-      actionLabel: copy.action,
-      actionUrl,
-      extraRows: [
-        { label: "Status", value: status.replaceAll("_", " ") },
-        ...(showApc ? apcRows(submission.journal) : []),
-      ],
-    });
+    try {
+      await deliver({
+        submission,
+        recipient,
+        kind: `submission.${status.toLowerCase()}`,
+        subject: copy.subject,
+        headline: copy.headline,
+        intro: copy.intro,
+        actionLabel: copy.action,
+        actionUrl,
+        extraRows: [
+          { label: "Status", value: status.replaceAll("_", " ") },
+          ...(showApc ? apcRows(submission.journal) : []),
+        ],
+      });
+    } catch (error) {
+      console.error(`Could not notify ${recipient.email} about ${status}.`, error);
+    }
   }
 }
 
@@ -503,27 +507,28 @@ export async function notifyPublishedArticle(article: NotificationArticle) {
   const actionUrl = `${base}/articles/${article.id}`;
 
   for (const recipient of recipients.values()) {
-    const subject = `Your article is published — ${article.journal.name}`;
-    const text = [
-      `Dear ${recipient.name},`,
-      "",
-      "Your article is now live on the journal site. Thank you for publishing with us.",
-      "",
-      `Article: ${article.title}`,
-      `Journal: ${article.journal.name}`,
-      article.doi ? `DOI: ${article.doi}` : "",
-      "",
-      `Read the published article: ${actionUrl}`,
-      "",
-      article.journal.publisher.name,
-    ]
-      .filter(Boolean)
-      .join("\n");
+    try {
+      const subject = `Your article is published — ${article.journal.name}`;
+      const text = [
+        `Dear ${recipient.name},`,
+        "",
+        "Your article is now live on the journal site. Thank you for publishing with us.",
+        "",
+        `Article: ${article.title}`,
+        `Journal: ${article.journal.name}`,
+        article.doi ? `DOI: ${article.doi}` : "",
+        "",
+        `Read the published article: ${actionUrl}`,
+        "",
+        article.journal.publisher.name,
+      ]
+        .filter(Boolean)
+        .join("\n");
 
-    const html = emailLayout({
-      journalName: article.journal.name,
-      publisherName: article.journal.publisher.name,
-      body: `
+      const html = emailLayout({
+        journalName: article.journal.name,
+        publisherName: article.journal.publisher.name,
+        body: `
         <p style="margin:0 0 14px;">Dear ${escapeHtml(recipient.name)},</p>
         <h1 style="font-family:Georgia,'Times New Roman',serif;font-size:26px;line-height:1.25;margin:0 0 14px;font-weight:normal;">
           Your article has been published.
@@ -536,39 +541,42 @@ export async function notifyPublishedArticle(article: NotificationArticle) {
         ])}
         ${actionButton("Read the published article", actionUrl)}
       `,
-    });
+      });
 
-    const record = await db.notification.create({
-      data: {
-        userId: recipient.userId,
-        journalId: article.journal.id,
-        recipientEmail: recipient.email,
-        kind: "article.published",
+      const record = await db.notification.create({
+        data: {
+          userId: recipient.userId,
+          journalId: article.journal.id,
+          recipientEmail: recipient.email,
+          kind: "article.published",
+          subject,
+          body: text,
+        },
+      });
+
+      const result = await sendEmail({
+        to: recipient.email,
         subject,
-        body: text,
-      },
-    });
+        text,
+        html,
+        replyTo:
+          article.journal.contactEmail ??
+          article.journal.submissionEmail ??
+          undefined,
+      });
 
-    const result = await sendEmail({
-      to: recipient.email,
-      subject,
-      text,
-      html,
-      replyTo:
-        article.journal.contactEmail ??
-        article.journal.submissionEmail ??
-        undefined,
-    });
-
-    await db.notification.update({
-      where: { id: record.id },
-      data: {
-        provider: result.provider,
-        status: result.sent ? "SENT" : "FAILED",
-        error: result.error ?? null,
-        sentAt: result.sent ? new Date() : null,
-      },
-    });
+      await db.notification.update({
+        where: { id: record.id },
+        data: {
+          provider: result.provider,
+          status: result.sent ? "SENT" : "FAILED",
+          error: result.error ?? null,
+          sentAt: result.sent ? new Date() : null,
+        },
+      });
+    } catch (error) {
+      console.error(`Could not notify ${recipient.email} about the published article.`, error);
+    }
   }
 }
 
@@ -580,20 +588,24 @@ export async function notifySubmissionDecision(
   const actionUrl = `${await siteBaseUrl()}/author/submissions/${submission.id}`;
 
   for (const recipient of recipientsFor(submission)) {
-    await deliver({
-      submission,
-      recipient,
-      kind: `submission.decision.${decision.toLowerCase()}`,
-      subject: copy.subject,
-      headline: copy.headline,
-      intro: copy.intro,
-      actionLabel: copy.action,
-      actionUrl,
-      extraRows: [
-        { label: "Decision", value: decision },
-        ...(decision === "ACCEPT" ? apcRows(submission.journal) : []),
-      ],
-    });
+    try {
+      await deliver({
+        submission,
+        recipient,
+        kind: `submission.decision.${decision.toLowerCase()}`,
+        subject: copy.subject,
+        headline: copy.headline,
+        intro: copy.intro,
+        actionLabel: copy.action,
+        actionUrl,
+        extraRows: [
+          { label: "Decision", value: decision },
+          ...(decision === "ACCEPT" ? apcRows(submission.journal) : []),
+        ],
+      });
+    } catch (error) {
+      console.error(`Could not notify ${recipient.email} about decision ${decision}.`, error);
+    }
   }
 }
 
@@ -607,20 +619,24 @@ export async function notifyPaymentReceived(
   const intro = `We have received your article processing charge of ${amount} via ${payment.provider}. Your manuscript has moved into production, and the editorial office will share publication details as they are finalised.`;
 
   for (const recipient of recipientsFor(submission)) {
-    await deliver({
-      submission,
-      recipient,
-      kind: "payment.received",
-      subject,
-      headline: "Payment received. Your article is in production.",
-      intro,
-      actionLabel: "Open your author dashboard",
-      actionUrl,
-      extraRows: [
-        { label: "Amount paid", value: amount },
-        { label: "Payment provider", value: payment.provider },
-        { label: "Status", value: "Paid" },
-      ],
-    });
+    try {
+      await deliver({
+        submission,
+        recipient,
+        kind: "payment.received",
+        subject,
+        headline: "Payment received. Your article is in production.",
+        intro,
+        actionLabel: "Open your author dashboard",
+        actionUrl,
+        extraRows: [
+          { label: "Amount paid", value: amount },
+          { label: "Payment provider", value: payment.provider },
+          { label: "Status", value: "Paid" },
+        ],
+      });
+    } catch (error) {
+      console.error(`Could not notify ${recipient.email} about payment.`, error);
+    }
   }
 }

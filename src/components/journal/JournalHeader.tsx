@@ -61,6 +61,7 @@ export function JournalHeader({
         </div>
         <div className="mast-actions">
           <a className="mast-link" href={withBase(basePath, "current-issue")}>Browse issue</a>
+          <a className="mast-link" href="/author">Author dashboard</a>
           <a className="submit-small" href={submitHref}>Submit manuscript</a>
         </div>
       </header>

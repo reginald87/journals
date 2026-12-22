@@ -105,22 +105,23 @@ export async function submitManuscript(
       message: "Please upload your manuscript file.",
     };
   }
-  if (manuscriptFile.size > 25 * 1024 * 1024) {
+  if (manuscriptFile.size > 20 * 1024 * 1024) {
     return {
       status: "error",
-      message: "The manuscript file must be 25 MB or smaller.",
+      message: "The manuscript file must be 20 MB or smaller.",
     };
   }
-  const manuscriptType = manuscriptFile.type;
   const acceptedManuscriptTypes = [
     "application/pdf",
     "application/msword",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   ];
-  if (!acceptedManuscriptTypes.includes(manuscriptType)) {
+  const manuscriptName = manuscriptFile.name.toLowerCase();
+  const hasAcceptedExtension = [".pdf", ".doc", ".docx"].some((ext) => manuscriptName.endsWith(ext));
+  if (!acceptedManuscriptTypes.includes(manuscriptFile.type) && !hasAcceptedExtension) {
     return {
       status: "error",
-      message: "Please upload a PDF or Word manuscript file.",
+      message: "Please upload a PDF or Word manuscript file (.pdf, .doc, or .docx).",
     };
   }
 
@@ -379,23 +380,31 @@ export async function submitManuscript(
 
     const { submission, userId } = transactionResult;
 
+    let sessionError: unknown = null;
     if (!currentUser) {
       try {
         await createSession(userId);
-      } catch (sessionError) {
-        console.error("Could not start the author session.", sessionError);
+      } catch (error) {
+        sessionError = error;
+        console.error("Could not start the author session.", error);
       }
     }
 
-    try {
-      if (passwordHash) {
+    let notificationError: unknown = null;
+    if (passwordHash) {
+      try {
         await notifyAccountCreated({
           id: userId,
           name: authorName,
           email: authorEmail,
         });
+      } catch (error) {
+        notificationError = error;
+        console.error("Could not send account creation notification.", error);
       }
+    }
 
+    try {
       const fullSubmission = await db.submission.findUnique({
         where: { id: submission.id },
         include: {
@@ -408,16 +417,25 @@ export async function submitManuscript(
       if (fullSubmission) {
         await notifySubmissionStatus(fullSubmission, "SUBMITTED");
       }
-    } catch (notificationError) {
-      console.error("Could not send submission notifications.", notificationError);
+    } catch (error) {
+      notificationError = notificationError ?? error;
+      console.error("Could not send submission notifications.", error);
     }
+
+    const message = currentUser
+      ? "Your manuscript has been received. The editorial team will review it and contact the corresponding author by email."
+      : sessionError
+        ? "Your manuscript has been received, but we could not sign you in automatically. Please sign in with the password you set to open your author dashboard."
+        : "Your manuscript has been received and your author account is ready. Use your dashboard to follow the submission as it moves through the publishing workflow.";
 
     return {
       status: "success",
       referenceCode: submission.referenceCode,
-      message: currentUser
-        ? "Your manuscript has been received. The editorial team will review it and contact the corresponding author by email."
-        : "Your manuscript has been received and your author account is ready. Use your dashboard to follow the submission as it moves through the publishing workflow.",
+      message:
+        message +
+        (notificationError
+          ? " (Confirmation email could not be delivered right now; the submission was still recorded.)"
+          : ""),
     };
   } catch (error) {
     return {
