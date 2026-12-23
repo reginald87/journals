@@ -163,12 +163,19 @@ export async function submitManuscript(
       };
     }
     if (!existingAccount.emailVerifiedAt) {
-      try { await sendActivationEmail({ id: existingAccount.id, name: existingAccount.name, email: existingAccount.email }); } catch (e) { console.error("Could not resend activation email.", e); }
+      let activationSent = false;
+      let activationError: string | null = null;
+      try {
+        const r = await sendActivationEmail({ id: existingAccount.id, name: existingAccount.name, email: existingAccount.email });
+        activationSent = r.sent;
+        activationError = r.error;
+      } catch (e) { activationError = e instanceof Error ? e.message : "Could not send activation email."; console.error("Could not resend activation email.", e); }
       return {
         status: "activation_required",
         email: authorEmail,
-        message:
-          "This account exists but has not been activated yet. We sent an activation email. Activate your account, sign in, then submit your manuscript.",
+        message: activationSent
+          ? "This account exists but has not been activated yet. We sent an activation email. Activate your account, sign in, then submit your manuscript."
+          : `This account exists but has not been activated yet. We could not send the activation email${activationError ? ` (${activationError})` : ""}. Please use “Resend activation email” on the sign-in page, or contact support.`,
       };
     }
   }
@@ -178,12 +185,19 @@ export async function submitManuscript(
     const account = existingAccount
       ? await db.user.update({ where: { id: existingAccount.id }, data: { name: authorName, affiliation: authorAffiliation, orcid: authorOrcid || null, passwordHash, isActive: true, emailVerifiedAt: null } })
       : await db.user.create({ data: { email: authorEmail, name: authorName, affiliation: authorAffiliation, orcid: authorOrcid || null, passwordHash, role: "AUTHOR", isActive: true, emailVerifiedAt: null } });
-    try { await sendActivationEmail({ id: account.id, name: account.name, email: account.email }); } catch (e) { console.error("Could not send activation email.", e); }
+    let activationSent = false;
+    let activationError: string | null = null;
+    try {
+      const r = await sendActivationEmail({ id: account.id, name: account.name, email: account.email });
+      activationSent = r.sent;
+      activationError = r.error;
+    } catch (e) { activationError = e instanceof Error ? e.message : "Could not send activation email."; console.error("Could not send activation email.", e); }
     return {
       status: "activation_required",
       email: authorEmail,
-      message:
-        "Your author account was created and an activation email was sent. Activate your account, sign in, then return to this journal to submit your manuscript. Your manuscript was not submitted yet.",
+      message: activationSent
+        ? "Your author account was created and an activation email was sent. Activate your account, sign in, then return to this journal to submit your manuscript. Your manuscript was not submitted yet."
+        : `Your author account was created, but we could not send the activation email${activationError ? ` (${activationError})` : ""}. Please use “Resend activation email” on the sign-in page.`,
     };
   }
 
