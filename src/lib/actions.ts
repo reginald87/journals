@@ -15,9 +15,10 @@ import { sendActivationEmail } from "./account-activation";
 import { SubmissionFileKind } from "@prisma/client";
 
 export type SubmissionFormState = {
-  status: "idle" | "error" | "success";
+  status: "idle" | "error" | "success" | "activation_required";
   message?: string;
   referenceCode?: string;
+  email?: string;
 };
 
 function optionalString(value: FormDataEntryValue | null) {
@@ -164,9 +165,10 @@ export async function submitManuscript(
     if (!existingAccount.emailVerifiedAt) {
       try { await sendActivationEmail({ id: existingAccount.id, name: existingAccount.name, email: existingAccount.email }); } catch (e) { console.error("Could not resend activation email.", e); }
       return {
-        status: "error",
+        status: "activation_required",
+        email: authorEmail,
         message:
-          "This account exists but has not been activated yet. We sent an activation email. Please activate your account, then sign in and submit your manuscript.",
+          "This account exists but has not been activated yet. We sent an activation email. Activate your account, sign in, then submit your manuscript.",
       };
     }
   }
@@ -178,9 +180,10 @@ export async function submitManuscript(
       : await db.user.create({ data: { email: authorEmail, name: authorName, affiliation: authorAffiliation, orcid: authorOrcid || null, passwordHash, role: "AUTHOR", isActive: true, emailVerifiedAt: null } });
     try { await sendActivationEmail({ id: account.id, name: account.name, email: account.email }); } catch (e) { console.error("Could not send activation email.", e); }
     return {
-      status: "error",
+      status: "activation_required",
+      email: authorEmail,
       message:
-        "Your author account was created. Please check your email and activate your account before submitting a manuscript. After activation, sign in and submit your manuscript.",
+        "Your author account was created and an activation email was sent. Activate your account, sign in, then return to this journal to submit your manuscript. Your manuscript was not submitted yet.",
     };
   }
 

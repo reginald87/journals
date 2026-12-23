@@ -65,6 +65,23 @@ export function SubmissionForm({
     );
   }
 
+  if (state.status === "activation_required") {
+    return (
+      <div className="submission-success" role="status">
+        <p className="eyebrow">Activate your account</p>
+        <h2>One more step before submission.</h2>
+        <p>{state.message}</p>
+        {state.email ? <p>Activation email: <strong>{state.email}</strong></p> : null}
+        <p>Your manuscript was not submitted yet. After activation, sign in and submit it from this journal.</p>
+        <div className="form-actions" style={{ border: 0, paddingTop: 0 }}>
+          <a className="button-dark" href={`/login?next=${encodeURIComponent("/author")}`}>Sign in after activation</a>
+          <a className="link-quiet" href="/login">Resend activation email</a>
+          <a className="link-quiet" href="submit">Back to submission form</a>
+        </div>
+      </div>
+    );
+  }
+
   function updateReviewer(index: number, field: keyof Reviewer, value: string) {
     setReviewers((current) =>
       current.map((reviewer, reviewerIndex) =>
