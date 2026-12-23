@@ -37,11 +37,13 @@ export async function createSession(userId: string) {
   });
 
   const cookieStore = await cookies();
+  const domain = process.env.COOKIE_DOMAIN?.trim() || undefined;
   cookieStore.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
+    ...(domain ? { domain } : {}),
     expires: expiresAt,
   });
 }
@@ -52,7 +54,8 @@ export async function clearSession() {
   if (token) {
     await db.session.deleteMany({ where: { token: hashToken(token) } });
   }
-  cookieStore.delete(SESSION_COOKIE);
+  const domain = process.env.COOKIE_DOMAIN?.trim() || undefined;
+  cookieStore.delete({ name: SESSION_COOKIE, path: "/", ...(domain ? { domain } : {}) });
 }
 
 export const getCurrentUser = cache(async () => {

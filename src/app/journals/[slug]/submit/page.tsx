@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getJournalContext } from "@/lib/journal-context";
 import { formatMoney } from "@/lib/money";
 import { getSections } from "@/lib/queries";
-import { withBase } from "@/lib/site";
+import { getPublisherUrl, withBase } from "@/lib/site";
 
 export default async function SubmitPage({
   params,
@@ -17,7 +17,10 @@ export default async function SubmitPage({
   const { journal, basePath } = context;
   const user = await getCurrentUser();
   if (!user) {
-    redirect(`/register?next=${encodeURIComponent(withBase(basePath, "submit"))}`);
+    const publisher = await getPublisherUrl();
+    const submitUrl = publisher && publisher !== "/" ? `${publisher}/journals/${journal.slug}/submit` : withBase(basePath, "submit");
+    const registerUrl = publisher && publisher !== "/" ? `${publisher}/register?next=${encodeURIComponent(submitUrl)}` : `/register?next=${encodeURIComponent(submitUrl)}`;
+    redirect(registerUrl);
   }
   const sections = await getSections(journal.id);
 
