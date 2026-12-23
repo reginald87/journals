@@ -57,7 +57,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           {activated ? <p className="login-help" style={{ marginBottom: 16 }}>Your account is activated. You can sign in now.</p> : null}
           <LoginForm next={target} />
           <ResendActivationForm />
-          <Link className="login-back" href="/register">
+          <Link className="login-back" href={target ? `/register?next=${encodeURIComponent(target)}` : "/register"}>
             New author? Create an account
           </Link>
           <Link className="login-back login-alt" href="/">

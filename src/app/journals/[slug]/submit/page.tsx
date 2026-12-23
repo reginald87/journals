@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { PageHero, SectionOverline } from "@/components/journal/PageHero";
 import { SubmitPanel } from "@/components/journal/SubmitPanel";
 import { getCurrentUser } from "@/lib/auth";
@@ -15,19 +15,20 @@ export default async function SubmitPage({
   if (!context) notFound();
 
   const { journal, basePath } = context;
-  const [sections, user] = await Promise.all([
-    getSections(journal.id),
-    getCurrentUser(),
-  ]);
+  const user = await getCurrentUser();
+  if (!user) {
+    redirect(`/register?next=${encodeURIComponent(withBase(basePath, "submit"))}`);
+  }
+  const sections = await getSections(journal.id);
 
   return (
     <main className="container">
       <PageHero
         eyebrow="AUTHOR SUBMISSION WORKFLOW"
         title="Submit your<br><em>manuscript.</em>"
-        lead="Create an author account or sign in first, then upload your manuscript and provide the manuscript details, author information, and any suggested reviewers."
+        lead="Upload your manuscript and provide the manuscript details, author information, and any suggested reviewers."
       />
-      <SectionOverline left="06 — SUBMISSION" right="ACCOUNT FIRST" />
+      <SectionOverline left="06 - SUBMISSION" right="MANUSCRIPT DETAILS" />
       <section className="submission-shell">
         <SubmitPanel
           journalSlug={journal.slug}
@@ -46,7 +47,7 @@ export default async function SubmitPage({
           <h2>What happens next</h2>
           <p>
             This creates a submission record for the journal. Suggested
-            reviewers are recommendations only — editors select reviewers and
+            reviewers are recommendations only - editors select reviewers and
             make every editorial decision.
           </p>
           <ol className="submission-steps">

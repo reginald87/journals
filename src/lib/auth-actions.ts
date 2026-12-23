@@ -137,7 +137,8 @@ export async function register(
     console.error("Could not send the account activation email.", error);
   }
 
-  redirect(`/login?activate=1&email=${encodeURIComponent(email)}&next=${encodeURIComponent(safeNext(next, "/author"))}`);
+  const loginNext = safeNext(next, "/author");
+  redirect(`/login?activate=1&email=${encodeURIComponent(email)}&next=${encodeURIComponent(loginNext)}`);
 }
 
 export async function logout() {

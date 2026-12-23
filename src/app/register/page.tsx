@@ -10,9 +10,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function RegisterPage() {
+export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const user = await getCurrentUser();
-  if (user) redirect(homePathForRole(user.role));
+  const { next } = await searchParams;
+  const safeNext = typeof next === "string" && next.startsWith("/") && !next.startsWith("//") ? next : "";
+  if (user) redirect(safeNext || homePathForRole(user.role));
 
   return (
     <main className="login-shell">
@@ -49,8 +51,8 @@ export default async function RegisterPage() {
             Register once, then use the same account for every journal in the
             network.
           </p>
-          <RegisterForm />
-          <Link className="login-back" href="/login">
+          <RegisterForm next={safeNext} />
+          <Link className="login-back" href={safeNext ? `/login?next=${encodeURIComponent(safeNext)}` : "/login"}>
             ← Already registered? Sign in
           </Link>
           <Link className="login-back login-alt" href="/">
