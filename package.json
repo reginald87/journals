@@ -10,7 +10,7 @@
     "seed-db": "prisma db seed",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test tests/storage.test.ts tests/submission-status.test.ts tests/publishing.test.ts",
+    "test": "tsx --test tests/storage.test.ts tests/submission-status.test.ts tests/publishing.test.ts tests/cms-content.test.ts",
     "typecheck": "next typegen && tsc --noEmit",
     "db:migrate": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",

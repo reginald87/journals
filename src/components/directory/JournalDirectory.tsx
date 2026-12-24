@@ -3,6 +3,7 @@
 import { useMemo, useState, type CSSProperties } from "react";
 import { formatMoney } from "@/lib/money";
 import { mediaHref } from "@/lib/image-url";
+import { useDirectorySearch } from "./DirectorySearchContext";
 
 export type DirectoryJournal = {
   id: string;
@@ -12,6 +13,9 @@ export type DirectoryJournal = {
   discipline: string;
   description: string;
   tagline: string;
+  keywords?: string;
+  callForPapersTitle?: string;
+  callForPapersSummary?: string;
   href: string;
   accentColor: string;
   coverUrl: string | null;
@@ -29,9 +33,16 @@ export function JournalDirectory({
   journals: DirectoryJournal[];
   initialQuery?: string;
 }) {
-  const [query, setQuery] = useState(initialQuery);
+  const context = useDirectorySearch();
+  const [fallbackQuery, setFallbackQuery] = useState(initialQuery);
+  const query = context ? context.query : fallbackQuery;
   const [discipline, setDiscipline] = useState("all");
   const [openCallsOnly, setOpenCallsOnly] = useState(false);
+
+  function updateQuery(value: string) {
+    if (context) context.setQuery(value);
+    else setFallbackQuery(value);
+  }
 
   const disciplines = useMemo(
     () => [...new Set(journals.map((journal) => journal.discipline))].sort(),
@@ -39,19 +50,31 @@ export function JournalDirectory({
   );
 
   const filtered = useMemo(() => {
-    const needle = query.trim().toLowerCase();
+    const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
 
     return journals.filter((journal) => {
       if (discipline !== "all" && journal.discipline !== discipline) {
         return false;
       }
       if (openCallsOnly && !journal.callForPapersActive) return false;
-      if (!needle) return true;
+      if (!terms.length) return true;
 
-      return [journal.name, journal.shortName, journal.discipline, journal.description]
+      const searchable = [
+        journal.name,
+        journal.shortName,
+        journal.discipline,
+        journal.tagline,
+        journal.description,
+        journal.coverTitle.replace(/<[^>]+>/g, " "),
+        journal.callForPapersTitle,
+        journal.callForPapersSummary,
+        journal.keywords,
+      ]
+        .filter(Boolean)
         .join(" ")
-        .toLowerCase()
-        .includes(needle);
+        .toLowerCase();
+
+      return terms.every((term) => searchable.includes(term));
     });
   }, [discipline, journals, openCallsOnly, query]);
 
@@ -66,7 +89,7 @@ export function JournalDirectory({
           </svg>
           <input
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => updateQuery(event.target.value)}
             placeholder="Search journals, subjects or keywords"
             type="search"
           />
@@ -186,7 +209,7 @@ export function JournalDirectory({
           <button
             type="button"
             onClick={() => {
-              setQuery("");
+              updateQuery("");
               setDiscipline("all");
               setOpenCallsOnly(false);
             }}

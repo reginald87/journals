@@ -24,6 +24,20 @@ function journalLink(href: string, basePath: string, contactEmail: string | null
   return withBase(basePath, href);
 }
 
+function defaultStandardHref(title: string, index: number) {
+  const key = title.toLowerCase();
+  if (key.includes("peer")) return "policies#peer-review";
+  if (key.includes("author")) return "authors";
+  if (key.includes("discover")) return "current-issue";
+  if (key.includes("integrity") || key.includes("ethic")) return "policies#ethics";
+  return [
+    "policies#peer-review",
+    "authors",
+    "current-issue",
+    "policies#ethics",
+  ][index] || "policies";
+}
+
 export default async function JournalHomePage({
   params,
 }: PageProps<"/journals/[slug]">) {
@@ -85,7 +99,14 @@ export default async function JournalHomePage({
     }),
   );
 
-  const standards = parseStandards(journal.standards);
+  const standards = parseStandards(journal.standards).map((item, index) => ({
+    ...item,
+    href: journalLink(
+      item.href || defaultStandardHref(item.title, index),
+      basePath,
+      journal.contactEmail,
+    ),
+  }));
 
   const activeCall =
     journal.callForPapersActive &&
@@ -278,10 +299,11 @@ export default async function JournalHomePage({
 
         <div className="standards-strip">
           {standards.map((item) => (
-            <div className="standard-item" key={item.title}>
+            <a className="standard-item" href={item.href} key={item.title}>
               <b>{item.title}</b>
               <p>{item.copy}</p>
-            </div>
+              <span className="standard-arrow" aria-hidden="true">↗</span>
+            </a>
           ))}
         </div>
       </section>

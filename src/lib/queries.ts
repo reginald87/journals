@@ -44,6 +44,13 @@ export const getPublishedJournals = cache(async () => {
           },
         },
       },
+      articles: {
+        where: {
+          status: "PUBLISHED",
+          OR: [{ publishedAt: null }, { publishedAt: { lte: now } }],
+        },
+        select: { keywords: true },
+      },
     },
   });
 });

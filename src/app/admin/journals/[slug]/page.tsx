@@ -587,7 +587,8 @@ export default async function JournalSettingsPage({
               )}
             />
             <span className="admin-hint">
-              One standard per line as <code>Title | copy</code>.
+              One standard per line as <code>Title | copy | href</code>. The href is
+              optional and defaults to the relevant journal policy or guidance page.
             </span>
           </div>
           <div className="admin-field full">

@@ -1,6 +1,8 @@
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { Carousel } from "@/components/directory/Carousel";
+import { DirectorySearchProvider } from "@/components/directory/DirectorySearchContext";
+import { HeroJournalSearch } from "@/components/directory/HeroJournalSearch";
 import { RichContent } from "@/components/RichContent";
 import {
   JournalDirectory,
@@ -25,6 +27,7 @@ import {
   parsePublishCards,
   resolveDirectoryHref,
   parseDirectoryCarousels,
+  parseStringList,
 } from "@/lib/cms-content";
 import {
   getLatestArticles,
@@ -216,6 +219,11 @@ export default async function PublisherDirectoryPage({
     discipline: journal.discipline,
     description: journal.description,
     tagline: journal.tagline,
+    keywords: journal.articles
+      .flatMap((article) => parseStringList(article.keywords))
+      .join(" "),
+    callForPapersTitle: journal.callForPapersTitle,
+    callForPapersSummary: journal.callForPapersSummary,
     href: hrefs[index],
     accentColor: journal.accentColor,
     coverUrl: journal.coverUrl,
@@ -235,7 +243,7 @@ export default async function PublisherDirectoryPage({
     );
 
   return (
-    <>
+    <DirectorySearchProvider initialQuery={initialQuery} key={initialQuery}>
       <a className="skip-link" href="#main">
         Skip to main content
       </a>
@@ -330,27 +338,7 @@ export default async function PublisherDirectoryPage({
               </h1>
               <RichContent className="hero-lead" html={heroLead} />
 
-              <form
-                className="hero-search"
-                action="/#catalogue"
-                method="get"
-                role="search"
-              >
-                <label>
-                  <span className="sr-only">Search journals</span>
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="11" cy="11" r="6.5" />
-                    <path d="m16 16 4 4" />
-                  </svg>
-                  <input
-                    name="q"
-                    defaultValue={initialQuery}
-                    placeholder="Search journals, subjects or keywords"
-                    type="search"
-                  />
-                </label>
-                <button type="submit">Find a journal</button>
-              </form>
+              <HeroJournalSearch catalogueAvailable={showCatalogue} />
 
               <div className="hero-links">
                 <a href="#catalogue">
@@ -831,6 +819,6 @@ export default async function PublisherDirectoryPage({
           <a href="#top">Back to top ↑</a>
         </div>
       </footer>
-    </>
+    </DirectorySearchProvider>
   );
 }

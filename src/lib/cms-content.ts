@@ -10,7 +10,7 @@ export type PublishCard = {
 export type Principle = { title: string; copy: string };
 export type FooterColumn = { title: string; links: CmsLink[] };
 export type ExploreCard = { tag: string; title: string; copy: string; href: string };
-export type Standard = { title: string; copy: string };
+export type Standard = { title: string; copy: string; href?: string };
 
 export const DEFAULT_UTILITY_TAGLINE = "Independent scholarly publishing";
 
@@ -351,8 +351,9 @@ export function parseStandards(
       const record = asRecord(item);
       if (!record) return null;
       const title = stringField(record, "title");
+      const href = stringField(record, "href");
       return title
-        ? { title, copy: stringField(record, "copy") }
+        ? { title, copy: stringField(record, "copy"), ...(href ? { href } : {}) }
         : null;
     })
     .filter((item): item is Standard => Boolean(item));
@@ -477,14 +478,24 @@ export function exploreFromText(value: string): ExploreCard[] {
 }
 
 export function standardsToText(standards: Standard[]) {
-  return standards.map((item) => `${item.title} | ${item.copy}`).join("\n");
+  return standards
+    .map((item) =>
+      [item.title, item.copy, item.href || ""].join(" | ").replace(/\s*\|\s*$/, ""),
+    )
+    .join("\n");
 }
 
 export function standardsFromText(value: string): Standard[] {
   return lines(value)
     .map((line) => {
-      const [title, copy] = cells(line);
-      return title ? { title, copy: copy ?? "" } : null;
+      const [title, copy, href] = cells(line);
+      return title
+        ? {
+            title,
+            copy: copy ?? "",
+            ...(href ? { href } : {}),
+          }
+        : null;
     })
     .filter((item): item is Standard => Boolean(item));
 }

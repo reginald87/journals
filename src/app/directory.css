@@ -388,8 +388,21 @@ select:focus-visible,
   transition: background 0.2s ease;
 }
 
+.hero-search:focus-within {
+  border-color: var(--green-bright);
+}
+
 .hero-search button:hover {
   background: var(--green-bright);
+}
+
+.hero-search button:active {
+  transform: translateY(1px);
+}
+
+.hero-search button:focus-visible {
+  outline: 2px solid var(--green-bright);
+  outline-offset: -3px;
 }
 
 .hero-links {
